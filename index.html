@@ -1,677 +1,1607 @@
-<!DOCTYPE html>
+html_template = r"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PDFHub — Conversor de Alta Fidelidade</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Classificação e Catalogação — CDIJU v6 &amp; Biblivre</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-alt: #f8fafc;
+    --primary: #1e3a5f;
+    --primary-hover: #152b47;
+    --accent: #0f766e;
+    --accent-light: #e6f4f1;
+    --border: #cbd5e1;
+    --border-light: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --danger: #b91c1c;
+    --warning: #b45309;
+    --success: #15803d;
+    --radius: 8px;
+    --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  }
 
-  <!-- PDF.js (Leitura vetorial, coordenadas, fontes e renderização HD) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <!-- DOCX.js (Geração de arquivo .docx OOXML real com tabelas, estilos e imagens) -->
-  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
-  <!-- SheetJS (Geração e leitura de planilhas .xlsx) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <!-- PptxGenJS (Geração de apresentações .pptx) -->
-  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
-  <!-- Mammoth.js (Leitura fiel de .docx para conversão inversa Word -> PDF) -->
-  <script src="https://unpkg.com/mammoth@1.6.0/mammoth.browser.min.js"></script>
-  <!-- html2pdf / jsPDF (Geração de PDF vetorial a partir de Word/Excel) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding: 20px;
+  }
+
+  .container {
+    max-width: 1460px;
+    margin: 0 auto;
+  }
+
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 18px 24px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  header h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  header p {
+    font-size: 0.88rem;
+    opacity: 0.9;
+    margin-top: 2px;
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  button {
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: #115e59;
+  }
+
+  .btn-secondary {
+    background: #fff;
+    color: var(--primary);
+    border-color: var(--border);
+  }
+  .btn-secondary:hover {
+    background: var(--surface-alt);
+  }
+
+  .btn-ghost {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+  .btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  .btn-danger {
+    background: #fee2e2;
+    color: var(--danger);
+    border-color: #fecaca;
+    padding: 5px 10px;
+    font-size: 0.8rem;
+  }
+  .btn-danger:hover {
+    background: #fecaca;
+  }
+
+  .btn-sm {
+    padding: 5px 10px;
+    font-size: 0.8rem;
+  }
+
+  .grid-main {
+    display: grid;
+    grid-template-columns: 450px 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 1080px) {
+    .grid-main {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px;
+  }
+
+  .card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .form-group {
+    margin-bottom: 12px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .hint {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  select,
+  textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.88rem;
+    color: var(--text);
+    background: #fff;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+  }
+
+  .cutter-box {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .cutter-box input {
+    flex: 1;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    background: var(--accent-light);
+    color: var(--accent);
+  }
+
+  .badge-cloud-ok {
+    background: #dcfce7;
+    color: var(--success);
+  }
+
+  .badge-cloud-warn {
+    background: #fef3c7;
+    color: var(--warning);
+  }
+
+  .auto-panel {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .auto-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  @media (max-width: 640px) {
+    .auto-grid, .form-row {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .auto-field {
+    background: #fff;
+    border: 1px solid var(--border-light);
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+
+  .auto-field .tag-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--primary);
+    font-family: Consolas, Monaco, monospace;
+  }
+
+  .auto-field .field-name {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+
+  .auto-field .field-val {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+    word-break: break-word;
+    min-height: 20px;
+  }
+
+  .color-dot {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    vertical-align: middle;
+    margin-right: 5px;
+  }
+
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border-light);
+    border-radius: 6px;
+    max-height: 520px;
+    overflow-y: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  th {
+    background: var(--primary);
+    color: #fff;
+    font-weight: 600;
+    text-align: left;
+    padding: 9px 10px;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border-light);
+    vertical-align: top;
+  }
+
+  tr:nth-child(even) td {
+    background: var(--surface-alt);
+  }
+
+  tr:hover td {
+    background: #eef6f5;
+  }
+
+  .toolbar-table {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .search-input {
+    max-width: 300px;
+  }
+
+  .suggestion-list {
+    margin-top: 5px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .chip {
+    font-size: 0.74rem;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #1e293b;
+    cursor: pointer;
+  }
+
+  .chip:hover {
+    background: var(--accent-light);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .chip.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .cloud-panel {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-top: 12px;
+  }
+
+  .sql-box {
+    background: #0f172a;
+    color: #e2e8f0;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 0.76rem;
+    padding: 10px 12px;
+    border-radius: 6px;
+    overflow-x: auto;
+    white-space: pre;
+    margin-top: 8px;
+  }
+
+  .footer-note {
+    margin-top: 14px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-weight: 500;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.2s ease;
+    z-index: 999;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
 </head>
-<body class="bg-slate-50 text-slate-800 p-4 sm:p-8 font-sans">
-
-  <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
-    <div class="border-b border-slate-100 pb-4">
-      <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Conversor de Documentos — Alta Fidelidade</h1>
-      <p class="text-sm text-slate-600 mt-1">
-        Preservação de estrutura original, retenção automática de gráficos/imagens, filtragem de marcas d'água diagonais e renderização em alta definição.
-      </p>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Sistema de Classificação e Catalogação — CDIJU v6 &amp; Biblivre</h1>
+      <p>082$2 = Código CDIJU v6 • Cutter conferido/editável manualmente • Pronto p/ hospedagem web e banco na nuvem</p>
     </div>
+    <div class="header-actions">
+      <button class="btn-primary" onclick="exportCSV()">⬇ Exportar CSV (Excel / Biblivre)</button>
+      <button class="btn-secondary" onclick="copyTSV()">📋 Copiar p/ Colar no Excel</button>
+      <button class="btn-ghost" onclick="loadSampleData()">+ Carregar Exemplos</button>
+      <button class="btn-ghost" onclick="clearAllRecords()">🗑 Limpar Registros</button>
+    </div>
+  </header>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-      <div>
-        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">1. Selecione o arquivo</label>
-        <input id="fileInput" type="file" accept=".pdf,.docx,.xlsx,.xls,.csv"
-               class="block w-full text-sm text-slate-700 border border-slate-200 rounded-xl p-2 bg-slate-50 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer" />
+  <div class="grid-main">
+    <div class="card">
+      <div class="card-title">
+        <span>1. Dados Informados pelo Catalogador</span>
+        <span class="badge" id="editBadge" style="display:none; background:#fef3c7; color:#b45309;">Editando Registro</span>
       </div>
 
-      <div>
-        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">2. Conversão desejada</label>
-        <select id="conversionMode" class="w-full rounded-xl border border-slate-300 px-3 py-3 text-sm bg-white font-medium text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
-          <option value="pdf-to-docx-structured">PDF → Word (.docx) — Texto Editável + Tabelas + Imagens</option>
-          <option value="pdf-to-docx-exact">PDF → Word (.docx) — Fidelidade Visual 100% (Layout Exato)</option>
-          <option value="pdf-to-xlsx">PDF → Excel (.xlsx) — Grade Tabular Inteligente</option>
-          <option value="pdf-to-pptx">PDF → PowerPoint (.pptx) — Slides em Alta Definição</option>
-          <option value="docx-to-pdf">Word (.docx) → PDF — Formatação e Imagens Preservadas</option>
-          <option value="xlsx-to-pdf">Excel (.xlsx) → PDF — Tabela Ajustada à Página</option>
-        </select>
+      <form id="catalogForm" onsubmit="handleSaveRecord(event)">
+        <input type="hidden" id="editIndex" value="-1">
+        <input type="hidden" id="recordId" value="">
+
+        <div class="form-group">
+          <label for="titulo">Título da Obra (245$a) *</label>
+          <input type="text" id="titulo" required placeholder="Ex.: A vida no caminho das águas" oninput="onInputChanged()">
+          <div class="hint" id="titleLetterHint">Inicial p/ Cutter (sem artigo): —</div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="autor">Autor (100$a) *</label>
+            <input type="text" id="autor" required placeholder="Ex.: Ana Maria Machado ou INEC" oninput="onInputChanged()">
+            <div class="hint" id="authorSurnameHint">Último sobrenome p/ Cutter: —</div>
+          </div>
+          <div class="form-group">
+            <label for="ano">Ano (260$c)</label>
+            <input type="text" id="ano" maxlength="10" placeholder="Ex.: 2026" oninput="onInputChanged()">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="assunto1">Assunto 1 (650$a) — Principal</label>
+          <input type="text" id="assunto1" list="assuntosDatalist" placeholder="Ex.: Meio Ambiente ou Contos" oninput="onInputChanged()">
+          <div class="suggestion-list" id="quickSubjects"></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="assunto2">Assunto 2 (650$a)</label>
+            <input type="text" id="assunto2" list="assuntosDatalist" placeholder="Opcional" oninput="onInputChanged()">
+          </div>
+          <div class="form-group">
+            <label for="assunto3">Assunto 3 (650$a)</label>
+            <input type="text" id="assunto3" list="assuntosDatalist" placeholder="Opcional" oninput="onInputChanged()">
+          </div>
+        </div>
+
+        <datalist id="assuntosDatalist">
+          <option value="Contos">
+          <option value="Fábulas">
+          <option value="Aventura">
+          <option value="Mistério">
+          <option value="Terror">
+          <option value="Fantasia">
+          <option value="Humor">
+          <option value="Cotidiano">
+          <option value="Romance Infanto-Juvenil">
+          <option value="Poesia">
+          <option value="Folclore">
+          <option value="Mitos e Lendas">
+          <option value="Cordel">
+          <option value="História em Quadrinhos">
+          <option value="Meio Ambiente">
+          <option value="Sustentabilidade">
+          <option value="Animais">
+          <option value="Matemática">
+          <option value="História">
+          <option value="Geografia">
+          <option value="Ciências">
+          <option value="Saúde">
+          <option value="Cidadania">
+          <option value="Direitos Humanos">
+          <option value="Inclusão">
+          <option value="Biografia">
+          <option value="Bons Modos">
+          <option value="Amizade">
+          <option value="Família">
+          <option value="Escola">
+        </datalist>
+
+        <div class="card-title" style="margin-top:14px;">
+          <span>Classificação CDIJU, Etiqueta e Cutter</span>
+          <span class="badge" id="matchModeBadge">Automático pelo Título</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cdijuSelect">Código CDIJU (082$2 e 090$b)</label>
+            <select id="cdijuSelect" onchange="onManualClassificationChange()"></select>
+            <div class="suggestion-list" id="titleSuggestions"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="corSelect">Cor da Etiqueta</label>
+            <select id="corSelect" onchange="onManualClassificationChange()">
+              <option value="Branco">Branco</option>
+              <option value="Amarelo">Amarelo</option>
+              <option value="Verde">Verde</option>
+              <option value="Azul">Azul</option>
+              <option value="Roxo">Roxo</option>
+              <option value="Laranja">Laranja</option>
+              <option value="Rosa">Rosa</option>
+              <option value="Vermelho">Vermelho</option>
+              <option value="Preto">Preto</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="cutterInput">Cutter Oficial (conferir na tabela e digitar/ajustar)</label>
+          <div class="cutter-box">
+            <input type="text" id="cutterInput" placeholder="Ex.: M149v" oninput="onManualCutterInput()">
+            <button type="button" class="btn-secondary btn-sm" onclick="recalcCutter(true)" title="Gerar sugestão inicial">↻ Sugerir</button>
+            <a class="btn-secondary btn-sm" href="https://www.tabelacutter.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">🔗 Tabela Cutter</a>
+          </div>
+          <div class="hint" id="cutterStatusHint">Sugestão automática desativada após edição manual para não sobrescrever seu Cutter oficial.</div>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:14px;">
+          <button type="submit" class="btn-primary" style="flex:1;" id="saveBtn">💾 Adicionar à Planilha</button>
+          <button type="button" class="btn-secondary" onclick="resetForm()">Limpar</button>
+        </div>
+      </form>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:18px;">
+      <div class="card">
+        <div class="card-title">
+          <span>2. Campos Gerados Automaticamente (Padrão Planilha / MARC)</span>
+          <span class="badge" id="cdijuDescBadge">—</span>
+        </div>
+
+        <div class="auto-panel">
+          <div class="auto-grid">
+            <div class="auto-field">
+              <div class="field-name">Código CDIJU v6</div>
+              <div class="tag-label">082$2</div>
+              <div class="field-val" id="out_082_2">—</div>
+            </div>
+
+            <div class="auto-field">
+              <div class="field-name">Notação de Localização ("CDIJU" - "COR" "Cutter")</div>
+              <div class="tag-label">090$b</div>
+              <div class="field-val" id="out_090_b">
+                <span class="color-dot" id="outColorDot"></span>
+                <span id="out_090_b_text">—</span>
+              </div>
+            </div>
+
+            <div class="auto-field">
+              <div class="field-name">Autor Padronizado</div>
+              <div class="tag-label">100$a</div>
+              <div class="field-val" id="out_100_a">—</div>
+            </div>
+
+            <div class="auto-field">
+              <div class="field-name">Título da Obra</div>
+              <div class="tag-label">245$a</div>
+              <div class="field-val" id="out_245_a">—</div>
+            </div>
+
+            <div class="auto-field">
+              <div class="field-name">Ano de Publicação</div>
+              <div class="tag-label">260$c</div>
+              <div class="field-val" id="out_260_c">—</div>
+            </div>
+
+            <div class="auto-field">
+              <div class="field-name">Assuntos (650$a / 650$a / 650$a)</div>
+              <div class="tag-label">650$a (1, 2, 3)</div>
+              <div class="field-val" id="out_650_all">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>3. Planilha de Catalogação para Retroalimentação do Biblivre</span>
+          <span class="badge" id="recordCountBadge">0 registros</span>
+        </div>
+
+        <div class="toolbar-table">
+          <input type="text" id="tableSearch" class="search-input" placeholder="Buscar por título, autor, código ou assunto..." oninput="renderTable()">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-secondary btn-sm" onclick="syncFromCloud()">☁ Sincronizar Nuvem</button>
+            <button class="btn-secondary btn-sm" onclick="exportCSV()">Baixar .CSV (UTF-8)</button>
+            <button class="btn-secondary btn-sm" onclick="copyTSV()">Copiar Tabela</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="catalogTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>082$2</th>
+                <th>090$b</th>
+                <th>100$a</th>
+                <th>245$a</th>
+                <th>260$c</th>
+                <th>650$a (Assunto 1)</th>
+                <th>650$a (Assunto 2)</th>
+                <th>650$a (Assunto 3)</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="catalogTableBody">
+              <tr>
+                <td colspan="10" style="text-align:center; color:#64748b; padding:24px;">
+                  Nenhum registro catalogado ainda. Preencha o formulário ao lado ou clique em <strong>+ Carregar Exemplos</strong>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="cloud-panel">
+          <div class="card-title" style="margin-bottom:8px; padding-bottom:6px;">
+            <span>4. Banco de Dados Online (Supabase — Opcional / Hospedagem Web)</span>
+            <span class="badge badge-cloud-warn" id="cloudStatusBadge">Modo Local (localStorage)</span>
+          </div>
+          <div class="hint" style="margin-bottom:8px;">
+            Hospede este arquivo no <strong>GitHub Pages</strong> ou <strong>Netlify</strong> e conecte a um projeto gratuito do <strong>Supabase</strong> para salvar e consultar registros online em qualquer computador.
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:6px;">
+              <label for="supabaseUrl">Supabase Project URL</label>
+              <input type="text" id="supabaseUrl" placeholder="https://xxxx.supabase.co">
+            </div>
+            <div class="form-group" style="margin-bottom:6px;">
+              <label for="supabaseKey">Supabase Anon Key</label>
+              <input type="text" id="supabaseKey" placeholder="eyJhbGciOi...">
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn-primary btn-sm" onclick="saveCloudConfigAndSync()">Salvar Config e Sincronizar</button>
+            <button type="button" class="btn-secondary btn-sm" onclick="pushAllToCloud()">Enviar Registros Locais p/ Nuvem</button>
+            <button type="button" class="btn-secondary btn-sm" onclick="toggleSqlHelper()">Ver SQL da Tabela Supabase</button>
+          </div>
+          <div id="sqlHelperBox" style="display:none;">
+            <div class="sql-box">create table if not exists public.catalogacao_cdiju (
+  id text primary key,
+  c_082_2 text not null,
+  c_090_b text not null,
+  c_100_a text not null,
+  c_245_a text not null,
+  c_260_c text,
+  c_650_a_1 text,
+  c_650_a_2 text,
+  c_650_a_3 text,
+  cdiju_code text,
+  cor_etiqueta text,
+  cutter_code text,
+  updated_at timestamptz default now()
+);
+alter table public.catalogacao_cdiju enable row level security;
+create policy "acesso_publico_catalogo" on public.catalogacao_cdiju
+  for all using (true) with check (true);</div>
+          </div>
+        </div>
+
+        <div class="footer-note">
+          <span>Base CDIJU v6 carregada: <strong>495 códigos</strong> (082$2 = código CDIJU).</span>
+          <span>Backup automático no navegador + sincronização opcional na nuvem.</span>
+        </div>
       </div>
     </div>
-
-    <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700">
-      <label class="flex items-center gap-2 cursor-pointer">
-        <input id="cleanNoise" type="checkbox" checked class="rounded text-blue-600 focus:ring-blue-500" />
-        <span>Remover marcas d'água diagonais e cabeçalhos repetidos</span>
-      </label>
-      <label class="flex items-center gap-2 cursor-pointer">
-        <input id="ultraDpi" type="checkbox" checked class="rounded text-blue-600 focus:ring-blue-500" />
-        <span>Escala Ultra HD (3.0x / ~216 DPI) para imagens e slides</span>
-      </label>
-    </div>
-
-    <div class="flex items-center justify-between pt-2">
-      <span id="fileMeta" class="text-xs text-slate-500">Nenhum arquivo carregado.</span>
-      <button id="convertBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-6 py-3 rounded-xl shadow-sm transition">
-        Converter Arquivo
-      </button>
-    </div>
-
-    <div id="statusBox" class="hidden text-xs font-medium rounded-xl p-4 bg-slate-100 text-slate-700 border border-slate-200"></div>
   </div>
+</div>
 
-  <script>
-    const pdfjsLib = window['pdfjs-dist/build/pdf'];
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+<div class="toast" id="toast"></div>
 
-    const fileInput = document.getElementById('fileInput');
-    const fileMeta = document.getElementById('fileMeta');
-    const statusBox = document.getElementById('statusBox');
+<script>
+const CDIJU_DATA = __CDIJU_JSON__;
 
-    fileInput.addEventListener('change', () => {
-      const f = fileInput.files[0];
-      fileMeta.textContent = f ? `${f.name} (${(f.size / 1024).toFixed(1)} KB)` : 'Nenhum arquivo carregado.';
+const STORAGE_KEY = "biblivre_cdiju_catalog_v2";
+const CLOUD_CFG_KEY = "biblivre_cdiju_supabase_cfg_v1";
+
+const ARTICLES_PT = new Set([
+  "o", "a", "os", "as",
+  "um", "uma", "uns", "umas",
+  "el", "la", "los", "las",
+  "the", "an"
+]);
+
+const COLOR_HEX = {
+  "Branco": "#f8fafc",
+  "Amarelo": "#facc15",
+  "Verde": "#22c55e",
+  "Azul": "#3b82f6",
+  "Roxo": "#a855f7",
+  "Laranja": "#f97316",
+  "Rosa": "#ec4899",
+  "Vermelho": "#ef4444",
+  "Preto": "#1e293b"
+};
+
+const TITLE_RULES = [
+  { code: "028.5452", color: "Amarelo", kw: ["cordel", "folheto de cordel", "literatura de cordel"] },
+  { code: "028.5521", color: "Vermelho", kw: ["quadrinhos", "hq", "super-herói", "super-heroi", "batman", "homem-aranha", "turma da mônica"] },
+  { code: "028.5522", color: "Vermelho", kw: ["aventura em quadrinhos", "fantasia em quadrinhos"] },
+  { code: "028.5641", color: "Amarelo", kw: ["trava-língua", "trava-lingua", "trava línguas", "trava linguas"] },
+  { code: "028.5642", color: "Amarelo", kw: ["parlenda", "parlendas"] },
+  { code: "028.5645", color: "Branco", kw: ["cantiga de ninar", "rimas de ninar", "dormir", "sono"] },
+  { code: "028.5611", color: "Amarelo", kw: ["poema", "poemas", "poesia", "poesias", "rimas", "verso", "versos", "cantiga"] },
+  { code: "028.5121", color: "Laranja", kw: ["esopo", "fábula", "fábulas", "fabula", "fabulas", "cigarra e a formiga", "raposa e as uvas", "leão e o rato"] },
+  { code: "028.5122", color: "Laranja", kw: ["fábula moderna", "fábulas modernas"] },
+  { code: "028.5412", color: "Verde", kw: ["lenda indígena", "lendas indígenas", "lenda indigena", "saci", "curupira", "iara", "boitatá", "vitória-régia", "indígena", "indigena", "índio", "indio"] },
+  { code: "028.5411", color: "Roxo", kw: ["mitologia grega", "mitologia romana", "zeus", "atenas", "ulisses", "odisseia", "dédalo", "ícaro", "icaro", "medusa", "hercules", "hércules"] },
+  { code: "028.5414", color: "Verde", kw: ["lenda", "lendas", "mito", "mitos", "mula sem cabeça", "lobisomem"] },
+  { code: "028.542", color: "Verde", kw: ["folclore", "folclórico", "folclorico", "tradição", "tradicoes", "tradições", "costumes"] },
+  { code: "028.5161", color: "Roxo", kw: ["bruxa", "bruxas", "feiticeiro", "feitiçaria", "feitico", "feitiço", "mágica", "magia", "varinha"] },
+  { code: "028.5162", color: "Roxo", kw: ["reino encantado", "mundo mágico", "mundo magico", "reino mágico", "dragão", "dragões", "fada", "fadas", "unicórnio"] },
+  { code: "028.5164", color: "Roxo", kw: ["viagem no tempo", "máquina do tempo"] },
+  { code: "028.5141", color: "Roxo", kw: ["detetive", "investigação", "investigacao", "mistério", "misterio", "enigma", "pista", "pistas"] },
+  { code: "028.5151", color: "Preto", kw: ["terror", "assustador", "assustadores", "medo", "monstro", "monstros", "fantasma", "assombração", "assombracao"] },
+  { code: "028.5174", color: "Amarelo", kw: ["piada", "piadas", "pegadinha", "pegadinhas", "anedota", "anedotas"] },
+  { code: "028.5171", color: "Amarelo", kw: ["comédia", "comedia", "engraçado", "engracado", "humor", "risada", "palhaço", "palhaco"] },
+  { code: "028.5131", color: "Azul", kw: ["viagem", "viagens", "expedição", "expedicao", "explorando", "volta ao mundo", "ilha"] },
+  { code: "028.5132", color: "Azul", kw: ["tesouro", "tesouros", "mapa do tesouro", "caça ao tesouro"] },
+  { code: "028.5135", color: "Verde", kw: ["natureza", "floresta", "amazônia", "amazonia", "árvore", "arvore", "árvores", "rio", "rios", "mar", "oceano", "bicho", "bichos", "animal", "animais", "abelha", "tartaruga", "passarinho", "pássaro", "gato", "cachorro", "onça", "ararajuba"] },
+  { code: "028.513", color: "Azul", kw: ["aventura", "aventuras", "jornada", "desbravando"] },
+  { code: "028.5183", color: "Azul", kw: ["família", "familia", "mãe", "mae", "pai", "avô", "avo", "avó", "avo", "irmão", "irmao", "irmã", "irma"] },
+  { code: "028.5184", color: "Azul", kw: ["amigo", "amigos", "amiga", "amigas", "amizade"] },
+  { code: "028.5185", color: "Azul", kw: ["escola", "escola", "professora", "professor", "sala de aula", "lição de casa", "recreio"] },
+  { code: "028.5181", color: "Azul", kw: ["dia a dia", "cotidiano", "rotina", "vida diária", "vida diaria"] },
+  { code: "028.5511", color: "Branco", kw: ["sem palavras", "livro de imagem", "somente imagens"] },
+  { code: "028.5515", color: "Branco", kw: ["cores", "cor", "azul", "amarelo", "vermelho", "verde", "arco-íris", "arco-iris"] },
+  { code: "028.5512", color: "Branco", kw: ["abc", "alfabeto", "abecedário", "abecedario", "vogais", "consoantes", "números", "numeros", "contar"] },
+  { code: "028.5741", color: "Verde", kw: ["meio ambiente", "sustentabilidade", "reciclagem", "lixo", "água", "agua", "economizar água", "preservação", "clima"] },
+  { code: "028.5742", color: "Verde", kw: ["biodiversidade", "conservação", "extinção", "ecossistema", "ecossistemas"] },
+  { code: "028.5751", color: "Azul", kw: ["matemática", "matematica", "somar", "subtrair", "multiplicar", "dividir", "frações", "fracoes", "tabuada", "geometria"] },
+  { code: "028.5764", color: "Branco", kw: ["higiene", "escovar os dentes", "banho", "lavar as mãos", "saúde", "saude", "alimentação", "nutrição", "nutricao"] },
+  { code: "028.578", color: "Verde", kw: ["geografia", "mapa", "mapas", "países", "paises", "estados", "cidades", "relevo", "sertão", "sertao", "caatinga"] },
+  { code: "028.579", color: "Laranja", kw: ["história", "historia", "histórico", "historico", "antiguidade", "independência", "independencia", "república", "republica"] },
+  { code: "028.5721", color: "Azul", kw: ["língua portuguesa", "lingua portuguesa", "gramática", "gramatica", "ortografia", "leitura", "escrita", "alfabetização", "alfabetizacao"] },
+  { code: "028.538", color: "Roxo", kw: ["biografia", "biografias", "vida de", "história de vida", "quem foi"] },
+  { code: "028.5321", color: "Branco", kw: ["honestidade", "verdade", "mentira", "não fui eu", "nao fui eu", "integridade"] },
+  { code: "028.5313", color: "Branco", kw: ["bons modos", "respeito", "educação", "educacao", "com licença", "com licenca", "por favor", "obrigado", "responsabilidade"] },
+  { code: "028.5332", color: "Roxo", kw: ["inclusão", "inclusao", "deficiência", "deficiencia", "surdez", "libras", "braille", "cadeirante", "autismo"] },
+  { code: "028.5334", color: "Roxo", kw: ["negros", "negra", "afro-brasileiro", "afro-brasileira", "quilombo", "zumbi"] },
+  { code: "028.5861", color: "Amarelo", kw: ["trânsito", "transito", "semáforo", "semaforo", "pedestre", "ciclista"] },
+  { code: "028.5111", color: "Laranja", kw: ["clássico", "classico", "clássicos", "classicos", "cinderela", "chapeuzinho", "branca de neve", "pinóquio", "pinoquio"] },
+  { code: "028.5114", color: "Azul", kw: ["histórias curtas", "historias curtas", "contos curtos"] },
+  { code: "028.511", color: "Azul", kw: ["conto", "contos", "história", "historia", "histórias", "historias"] }
+];
+
+const CUTTER_TABLE = [
+  ["A", 100], ["AB", 118], ["AC", 156], ["AD", 193], ["AE", 252], ["AF", 256], ["AG", 265], ["AI", 289],
+  ["AL", 316], ["AM", 516], ["AN", 581], ["AP", 639], ["AR", 722], ["AS", 785], ["AT", 875], ["AU", 891], ["AV", 945], ["AZ", 994],
+  ["B", 100], ["BA", 111], ["BE", 365], ["BI", 613], ["BL", 648], ["BO", 662], ["BR", 815], ["BU", 921],
+  ["C", 100], ["CA", 114], ["CE", 386], ["CH", 532], ["CI", 569], ["CL", 614], ["CO", 669], ["CR", 914], ["CU", 972],
+  ["D", 100], ["DA", 111], ["DE", 278], ["DI", 597], ["DO", 635], ["DR", 779], ["DU", 947],
+  ["E", 100], ["EC", 191], ["ED", 213], ["EI", 349], ["EL", 384], ["EM", 533], ["EN", 594], ["ER", 721], ["ES", 745], ["EV", 928],
+  ["F", 100], ["FA", 112], ["FE", 358], ["FI", 469], ["FL", 622], ["FO", 687], ["FR", 814], ["FU", 965],
+  ["G", 100], ["GA", 112], ["GE", 389], ["GI", 459], ["GL", 562], ["GO", 662], ["GR", 769], ["GU", 968],
+  ["H", 100], ["HA", 113], ["HE", 465], ["HI", 669], ["HO", 716], ["HU", 963],
+  ["I", 100], ["IM", 336], ["IN", 382], ["IR", 713], ["IS", 738], ["IT", 895],
+  ["J", 100], ["JA", 114], ["JE", 547], ["JO", 781], ["JU", 966],
+  ["K", 100], ["KA", 114], ["KE", 398], ["KI", 475], ["KL", 633], ["KN", 738], ["KO", 846], ["KR", 928], ["KU", 965],
+  ["L", 100], ["LA", 115], ["LE", 433], ["LI", 728], ["LO", 811], ["LU", 919],
+  ["M", 100], ["MA", 114], ["ME", 534], ["MI", 636], ["MO", 719], ["MU", 981],
+  ["N", 100], ["NA", 114], ["NE", 381], ["NI", 634], ["NO", 739], ["NU", 962],
+  ["O", 100], ["OC", 159], ["OD", 242], ["OF", 325], ["OL", 48], ["OM", 554], ["ON", 587], ["OP", 625], ["OR", 732], ["OS", 816], ["OU", 937],
+  ["P", 100], ["PA", 114], ["PE", 394], ["PH", 575], ["PI", 614], ["PL", 715], ["PO", 747], ["PR", 896], ["PU", 979],
+  ["Q", 100], ["QU", 39],
+  ["R", 100], ["RA", 115], ["RE", 427], ["RI", 575], ["RO", 638], ["RU", 944],
+  ["S", 100], ["SA", 115], ["SC", 431], ["SE", 491], ["SH", 545], ["SI", 568], ["SL", 634], ["SM", 664], ["SO", 729], ["SP", 746], ["ST", 912], ["SU", 948], ["SY", 995],
+  ["T", 100], ["TA", 114], ["TE", 268], ["TH", 365], ["TI", 554], ["TO", 631], ["TR", 784], ["TU", 938],
+  ["U", 100], ["UN", 589], ["UR", 816],
+  ["V", 100], ["VA", 115], ["VE", 394], ["VI", 655], ["VO", 895],
+  ["W", 100], ["WA", 127], ["WE", 419], ["WH", 555], ["WI", 631], ["WO", 894], ["WR", 945],
+  ["X", 100], ["XA", 115],
+  ["Y", 100], ["YA", 114], ["YE", 384], ["YO", 834],
+  ["Z", 100], ["ZA", 115], ["ZE", 544], ["ZI", 665], ["ZO", 789], ["ZU", 958]
+];
+
+let records = [];
+let manualClassificationOverride = false;
+let manualCutterOverride = false;
+let cloudConfig = { url: "", key: "" };
+
+function generateId() {
+  return "rec_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+}
+
+function normalizeText(str) {
+  return (str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function cleanTitleForInitial(title) {
+  if (!title) return "";
+  let s = title.trim();
+  s = s.replace(/^["'“”‘’«»(\[\s.…-]+/g, "").trim();
+  if (!s) return "";
+
+  const words = s.split(/\s+/);
+  let idx = 0;
+  while (idx < words.length - 1) {
+    const wClean = normalizeText(words[idx]).replace(/[^a-z0-9]/g, "");
+    if (ARTICLES_PT.has(wClean)) {
+      idx++;
+    } else {
+      break;
+    }
+  }
+
+  const targetWord = words[idx] || words[0];
+  const m = targetWord.match(/[A-Za-zÀ-ÿ0-9]/);
+  if (!m) return "";
+  return normalizeText(m[0]).charAt(0);
+}
+
+function extractLastSurname(author) {
+  if (!author) return "";
+  let s = author.trim();
+  s = s.replace(/\([^)]*\)/g, "").trim();
+  s = s.replace(/[.,;]+$/g, "").trim();
+  if (!s) return "";
+
+  if (s.includes(",")) {
+    const beforeComma = s.split(",")[0].trim();
+    const parts = beforeComma.split(/\s+/);
+    return parts[parts.length - 1];
+  }
+
+  const suffixes = new Set(["filho", "neto", "neta", "junior", "júnior", "jr", "sobri", "sobrinho"]);
+  const parts = s.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0];
+
+  let last = parts[parts.length - 1];
+  const normLast = normalizeText(last).replace(/[^a-z]/g, "");
+  if (suffixes.has(normLast) && parts.length >= 2) {
+    last = parts[parts.length - 2];
+  }
+  return last;
+}
+
+function computeCutterBase(surname) {
+  if (!surname) return "";
+  const norm = normalizeText(surname).replace(/[^a-z]/g, "").toUpperCase();
+  if (!norm) return "";
+
+  const firstLetter = norm[0];
+  let bestPrefix = firstLetter;
+  let bestNum = 100;
+
+  for (const [prefix, num] of CUTTER_TABLE) {
+    if (norm.startsWith(prefix) && prefix.length >= bestPrefix.length) {
+      bestPrefix = prefix;
+      bestNum = num;
+    }
+  }
+
+  const rest = norm.slice(bestPrefix.length);
+  let extra = 0;
+  for (let i = 0; i < Math.min(rest.length, 3); i++) {
+    extra += (rest.charCodeAt(i) - 64) * (i === 0 ? 3 : 1);
+  }
+  const finalNum = Math.min(999, bestNum + (extra % 25));
+  return `${firstLetter}${finalNum}`;
+}
+
+function buildCutterSuggestion(author, title) {
+  const surname = extractLastSurname(author);
+  const base = computeCutterBase(surname);
+  const titleLetter = cleanTitleForInitial(title);
+  if (!base && !titleLetter) return "";
+  if (!base) return titleLetter;
+  return `${base}${titleLetter}`;
+}
+
+function classifyByTitleAndSubjects(title, s1, s2, s3) {
+  const tNorm = normalizeText(title);
+  const subNorm = normalizeText([s1, s2, s3].filter(Boolean).join(" "));
+
+  for (const rule of TITLE_RULES) {
+    for (const kw of rule.kw) {
+      const kwNorm = normalizeText(kw);
+      if (kwNorm && tNorm.includes(kwNorm)) {
+        return {
+          code: rule.code,
+          color: rule.color,
+          reason: `Título ("${kw}")`
+        };
+      }
+    }
+  }
+
+  for (const rule of TITLE_RULES) {
+    for (const kw of rule.kw) {
+      const kwNorm = normalizeText(kw);
+      if (kwNorm && subNorm.includes(kwNorm)) {
+        return {
+          code: rule.code,
+          color: rule.color,
+          reason: `Assunto ("${kw}")`
+        };
+      }
+    }
+  }
+
+  return {
+    code: "028.5114",
+    color: "Azul",
+    reason: "Padrão Infanto-Juvenil (028.5114)"
+  };
+}
+
+function populateCDIJUSelect() {
+  const select = document.getElementById("cdijuSelect");
+  select.innerHTML = "";
+  for (const item of CDIJU_DATA) {
+    const opt = document.createElement("option");
+    opt.value = item.code;
+    opt.textContent = `${item.code} — ${item.desc || "(Sem descrição)"}`;
+    select.appendChild(opt);
+  }
+}
+
+function renderTitleSuggestions(title, s1, s2, s3, activeCode) {
+  const container = document.getElementById("titleSuggestions");
+  const tNorm = normalizeText(title);
+  const subNorm = normalizeText([s1, s2, s3].filter(Boolean).join(" "));
+  const query = `${tNorm} ${subNorm}`.trim();
+
+  if (!query) {
+    container.innerHTML = "";
+    return;
+  }
+
+  const words = query.split(/[^a-z0-9]+/).filter(w => w.length >= 3);
+  const scored = [];
+
+  for (const item of CDIJU_DATA) {
+    if (!item.desc) continue;
+    const dNorm = normalizeText(item.desc);
+    let score = 0;
+    for (const w of words) {
+      if (dNorm.includes(w)) score += 2;
+    }
+    if (item.code === activeCode) score += 1;
+    if (score > 0) {
+      scored.push({ item, score });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored.slice(0, 4);
+
+  container.innerHTML = top.map(({ item }) => `
+    <span class="chip ${item.code === activeCode ? "active" : ""}" onclick="selectSuggestedCode('${item.code}')" title="${item.code} - ${item.desc}">
+      ${item.code} (${item.desc.slice(0, 22)}${item.desc.length > 22 ? "…" : ""})
+    </span>
+  `).join("");
+}
+
+function selectSuggestedCode(code) {
+  manualClassificationOverride = true;
+  document.getElementById("cdijuSelect").value = code;
+  document.getElementById("matchModeBadge").textContent = "Selecionado Manualmente";
+  updateComputedPreview();
+}
+
+function onInputChanged() {
+  const title = document.getElementById("titulo").value;
+  const author = document.getElementById("autor").value;
+  const s1 = document.getElementById("assunto1").value;
+  const s2 = document.getElementById("assunto2").value;
+  const s3 = document.getElementById("assunto3").value;
+
+  const letter = cleanTitleForInitial(title);
+  document.getElementById("titleLetterHint").textContent =
+    `Inicial p/ Cutter (sem artigo): ${letter ? letter.toUpperCase() + ' → "' + letter + '"' : "—"}`;
+
+  const surname = extractLastSurname(author);
+  document.getElementById("authorSurnameHint").textContent =
+    `Último sobrenome p/ Cutter: ${surname || "—"}`;
+
+  if (!manualClassificationOverride) {
+    const cls = classifyByTitleAndSubjects(title, s1, s2, s3);
+    document.getElementById("cdijuSelect").value = cls.code;
+    document.getElementById("corSelect").value = cls.color;
+    document.getElementById("matchModeBadge").textContent = `Auto: ${cls.reason}`;
+  }
+
+  if (!manualCutterOverride) {
+    document.getElementById("cutterInput").value = buildCutterSuggestion(author, title);
+    document.getElementById("cutterStatusHint").textContent =
+      "Sugestão aproximada ativa. Confira na Tabela Cutter e digite o código exato se necessário.";
+  } else {
+    document.getElementById("cutterStatusHint").textContent =
+      "Cutter fixado manualmente (não será sobrescrito ao digitar). Use 'Sugerir' para gerar uma sugestão.";
+  }
+
+  updateComputedPreview();
+}
+
+function recalcCutter(showToastFlag) {
+  const title = document.getElementById("titulo").value;
+  const author = document.getElementById("autor").value;
+  const cutter = buildCutterSuggestion(author, title);
+  document.getElementById("cutterInput").value = cutter;
+  manualCutterOverride = false;
+  document.getElementById("cutterStatusHint").textContent =
+    "Sugestão aproximada gerada. Confira na Tabela Cutter para garantir o número exato.";
+  updateComputedPreview();
+  if (showToastFlag) {
+    showToast("Sugestão de Cutter gerada. Confira na Tabela Cutter.");
+  }
+}
+
+function onManualClassificationChange() {
+  manualClassificationOverride = true;
+  document.getElementById("matchModeBadge").textContent = "Ajuste Manual";
+  updateComputedPreview();
+}
+
+function onManualCutterInput() {
+  manualCutterOverride = true;
+  document.getElementById("cutterStatusHint").textContent =
+    "Cutter fixado manualmente (não será sobrescrito ao digitar).";
+  updateComputedPreview();
+}
+
+function getCDIJUDescription(code) {
+  const found = CDIJU_DATA.find(x => x.code === code);
+  return found ? found.desc : "";
+}
+
+function updateComputedPreview() {
+  const title = document.getElementById("titulo").value.trim();
+  const author = document.getElementById("autor").value.trim();
+  const ano = document.getElementById("ano").value.trim();
+  const s1 = document.getElementById("assunto1").value.trim();
+  const s2 = document.getElementById("assunto2").value.trim();
+  const s3 = document.getElementById("assunto3").value.trim();
+  const cdiju = document.getElementById("cdijuSelect").value;
+  const cor = document.getElementById("corSelect").value;
+  const cutter = document.getElementById("cutterInput").value.trim();
+
+  const desc = getCDIJUDescription(cdiju);
+  document.getElementById("cdijuDescBadge").textContent = desc ? `${cdiju} • ${desc}` : cdiju;
+
+  const loc090b = `${cdiju} - ${cor}${cutter ? " " + cutter : ""}`;
+  document.getElementById("out_082_2").textContent = cdiju || "—";
+  document.getElementById("out_090_b_text").textContent = loc090b;
+  document.getElementById("outColorDot").style.backgroundColor = COLOR_HEX[cor] || "#cbd5e1";
+  document.getElementById("out_100_a").textContent = author || "—";
+  document.getElementById("out_245_a").textContent = title || "—";
+  document.getElementById("out_260_c").textContent = ano || "—";
+
+  const assuntos = [s1, s2, s3].filter(Boolean);
+  document.getElementById("out_650_all").textContent = assuntos.length ? assuntos.join(" | ") : "—";
+
+  renderTitleSuggestions(title, s1, s2, s3, cdiju);
+}
+
+async function handleSaveRecord(event) {
+  event.preventDefault();
+  const title = document.getElementById("titulo").value.trim();
+  const author = document.getElementById("autor").value.trim();
+  const ano = document.getElementById("ano").value.trim();
+  const s1 = document.getElementById("assunto1").value.trim();
+  const s2 = document.getElementById("assunto2").value.trim();
+  const s3 = document.getElementById("assunto3").value.trim();
+  const cdiju = document.getElementById("cdijuSelect").value;
+  const cor = document.getElementById("corSelect").value;
+  let cutter = document.getElementById("cutterInput").value.trim();
+
+  if (!cutter) {
+    cutter = buildCutterSuggestion(author, title);
+  }
+
+  const editIdx = parseInt(document.getElementById("editIndex").value, 10);
+  const existingId = (editIdx >= 0 && editIdx < records.length && records[editIdx]._id)
+    ? records[editIdx]._id
+    : (document.getElementById("recordId").value || generateId());
+
+  const rec = {
+    _id: existingId,
+    "082$2": cdiju,
+    "090$b": `${cdiju} - ${cor}${cutter ? " " + cutter : ""}`,
+    "100$a": author,
+    "245$a": title,
+    "260$c": ano,
+    "650$a_1": s1,
+    "650$a_2": s2,
+    "650$a_3": s3,
+    "_cdiju": cdiju,
+    "_cor": cor,
+    "_cutter": cutter
+  };
+
+  if (editIdx >= 0 && editIdx < records.length) {
+    records[editIdx] = rec;
+    showToast("Registro atualizado.");
+  } else {
+    records.push(rec);
+    showToast("Registro adicionado à planilha.");
+  }
+
+  persistRecords();
+  renderTable();
+  resetForm();
+
+  if (isCloudConfigured()) {
+    await upsertRecordToCloud(rec);
+  }
+}
+
+function editRecord(index) {
+  const rec = records[index];
+  if (!rec) return;
+
+  manualClassificationOverride = true;
+  manualCutterOverride = true;
+
+  document.getElementById("editIndex").value = index;
+  document.getElementById("recordId").value = rec._id || generateId();
+  document.getElementById("titulo").value = rec["245$a"] || "";
+  document.getElementById("autor").value = rec["100$a"] || "";
+  document.getElementById("ano").value = rec["260$c"] || "";
+  document.getElementById("assunto1").value = rec["650$a_1"] || "";
+  document.getElementById("assunto2").value = rec["650$a_2"] || "";
+  document.getElementById("assunto3").value = rec["650$a_3"] || "";
+  document.getElementById("cdijuSelect").value = rec._cdiju || rec["082$2"] || "028.5114";
+  document.getElementById("corSelect").value = rec._cor || "Azul";
+  document.getElementById("cutterInput").value = rec._cutter || "";
+
+  document.getElementById("editBadge").style.display = "inline-block";
+  document.getElementById("saveBtn").textContent = "✔ Salvar Alterações";
+  document.getElementById("matchModeBadge").textContent = "Editando Registro";
+
+  onInputChanged();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function deleteRecord(index) {
+  const rec = records[index];
+  records.splice(index, 1);
+  persistRecords();
+  renderTable();
+  showToast("Registro removido.");
+  if (rec && rec._id && isCloudConfigured()) {
+    await deleteRecordFromCloud(rec._id);
+  }
+}
+
+function resetForm() {
+  document.getElementById("catalogForm").reset();
+  document.getElementById("editIndex").value = "-1";
+  document.getElementById("recordId").value = "";
+  document.getElementById("editBadge").style.display = "none";
+  document.getElementById("saveBtn").textContent = "💾 Adicionar à Planilha";
+  document.getElementById("matchModeBadge").textContent = "Automático pelo Título";
+  manualClassificationOverride = false;
+  manualCutterOverride = false;
+  document.getElementById("titleLetterHint").textContent = "Inicial p/ Cutter (sem artigo): —";
+  document.getElementById("authorSurnameHint").textContent = "Último sobrenome p/ Cutter: —";
+  document.getElementById("cutterStatusHint").textContent =
+    "Sugestão aproximada ativa. Confira na Tabela Cutter e digite o código exato se necessário.";
+  updateComputedPreview();
+}
+
+function renderTable() {
+  const tbody = document.getElementById("catalogTableBody");
+  const query = normalizeText(document.getElementById("tableSearch").value);
+
+  const filtered = records
+    .map((rec, idx) => ({ rec, idx }))
+    .filter(({ rec }) => {
+      if (!query) return true;
+      const hay = normalizeText([
+        rec["082$2"], rec["090$b"], rec["100$a"], rec["245$a"],
+        rec["260$c"], rec["650$a_1"], rec["650$a_2"], rec["650$a_3"]
+      ].join(" "));
+      return hay.includes(query);
     });
 
-    function setStatus(msg, isError = false) {
-      statusBox.textContent = msg;
-      statusBox.classList.remove('hidden', 'bg-red-50', 'text-red-700', 'border-red-200', 'bg-slate-100', 'text-slate-700');
-      if (isError) {
-        statusBox.classList.add('bg-red-50', 'text-red-700', 'border-red-200');
-      } else {
-        statusBox.classList.add('bg-slate-100', 'text-slate-700');
-      }
-    }
-
-    function triggerDownload(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    }
-
-    /**
-     * 1. EXTRAÇÃO VETORIAL COM DETECÇÃO DE ROTAÇÃO, NEGRITO, COORDENADAS E PRESENÇA DE IMAGENS/GRÁFICOS
-     */
-    async function parsePdfStructure(arrayBuffer, removeNoise = true) {
-      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-      const pagesData = [];
-      const repeatedHeadersFooters = new Map();
-      const OPS = pdfjsLib.OPS;
-
-      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-        const page = await pdf.getPage(pageNum);
-        const viewport = page.getViewport({ scale: 1.0 });
-        const textContent = await page.getTextContent();
-        const opList = await page.getOperatorList();
-
-        // Detecta imagens embutidas ou desenhos vetoriais complexos (gráficos/diagramas) na página
-        let vectorPathOps = 0;
-        let hasRasterImage = false;
-        for (const fn of opList.fnArray) {
-          if (
-            fn === OPS.paintImageXObject ||
-            fn === OPS.paintInlineImageXObject ||
-            fn === OPS.paintImageMaskXObject
-          ) {
-            hasRasterImage = true;
-          } else if (fn === OPS.constructPath) {
-            vectorPathOps++;
-          }
-        }
-        const hasVisualFigure = hasRasterImage || vectorPathOps > 25;
-
-        const rawItems = [];
-        for (const item of textContent.items) {
-          if (!item.str || !item.str.trim()) continue;
-
-          const [a, b, , , x, y] = item.transform;
-          // Filtra marcas d'água diagonais (ângulo diferente de 0° ou 180°)
-          const angleDeg = Math.abs(Math.atan2(b, a) * (180 / Math.PI));
-          const isRotatedWatermark = angleDeg > 10 && angleDeg < 170;
-          if (removeNoise && isRotatedWatermark) continue;
-
-          const fontSize = Math.round(Math.hypot(a, b)) || 11;
-          const fontName = (item.fontName || '').toLowerCase();
-          const isBold = fontName.includes('bold') || fontName.includes('black') || fontName.includes('heavy');
-          const topY = Number((viewport.height - y).toFixed(1));
-          const leftX = Number(x.toFixed(1));
-          const cleanStr = item.str.replace(/\s+/g, ' ').trim();
-
-          // Ignora números isolados de página nas extremidades superior/inferior
-          const isPageNumber = /^(Página\s*)?\d{1,3}$/i.test(cleanStr) && (topY < 48 || topY > viewport.height - 48);
-          if (removeNoise && isPageNumber) continue;
-
-          if (topY < 68 || topY > viewport.height - 68) {
-            repeatedHeadersFooters.set(cleanStr, (repeatedHeadersFooters.get(cleanStr) || 0) + 1);
-          }
-
-          rawItems.push({
-            str: cleanStr,
-            x: leftX,
-            y: topY,
-            width: item.width || cleanStr.length * (fontSize * 0.5),
-            fontSize,
-            isBold
-          });
-        }
-
-        pagesData.push({
-          pageNum,
-          width: viewport.width,
-          height: viewport.height,
-          hasVisualFigure,
-          items: rawItems
-        });
-      }
-
-      // Remove cabeçalhos/rodapés repetitivos entre múltiplas páginas
-      if (removeNoise && pdf.numPages > 1) {
-        for (const page of pagesData) {
-          page.items = page.items.filter((it) => {
-            const isEdge = it.y < 68 || it.y > page.height - 68;
-            if (isEdge && (repeatedHeadersFooters.get(it.str) || 0) >= 2) {
-              return false;
-            }
-            return true;
-          });
-        }
-      }
-
-      return pagesData;
-    }
-
-    /**
-     * 2. RENDERIZA PÁGINA DO PDF EM PNG DE ALTA DEFINIÇÃO (BYTES + DATA URL)
-     */
-    async function renderPdfPageAsPng(arrayBuffer, pageNum, scale = 3.0) {
-      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-      const page = await pdf.getPage(pageNum);
-      const viewport = page.getViewport({ scale });
-
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.floor(viewport.width);
-      canvas.height = Math.floor(viewport.height);
-
-      const ctx = canvas.getContext('2d', { alpha: false });
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      await page.render({ canvasContext: ctx, viewport }).promise;
-
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png', 1.0));
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      const dataUrl = canvas.toDataURL('image/png', 1.0);
-
-      return {
-        bytes,
-        dataUrl,
-        widthPts: viewport.width / scale,
-        heightPts: viewport.height / scale
-      };
-    }
-
-    /**
-     * 3. RECONSTRUÇÃO INTELIGENTE DE PARÁGRAFOS, QUESTÕES, ALTERNATIVAS E TABELAS PARA DOCX
-     */
-    function buildDocxElementsForPage(page) {
-      const { Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType } = window.docx;
-      const elements = [];
-
-      const sorted = [...page.items].sort((a, b) => (Math.abs(a.y - b.y) > 4 ? a.y - b.y : a.x - b.x));
-
-      const lines = [];
-      for (const item of sorted) {
-        const last = lines[lines.length - 1];
-        if (last && Math.abs(item.y - last.y) <= Math.max(4, item.fontSize * 0.45)) {
-          last.parts.push(item);
-          last.y = (last.y + item.y) / 2;
-        } else {
-          lines.push({ y: item.y, fontSize: item.fontSize, parts: [item] });
-        }
-      }
-
-      let i = 0;
-      let paragraphRuns = [];
-      let prevLineY = null;
-
-      const flushParagraph = (isHeading = false, indentLeft = 0) => {
-        if (!paragraphRuns.length) return;
-        elements.push(
-          new Paragraph({
-            children: paragraphRuns,
-            alignment: isHeading ? AlignmentType.LEFT : AlignmentType.JUSTIFIED,
-            indent: indentLeft ? { left: indentLeft } : undefined,
-            spacing: {
-              before: isHeading ? 180 : 40,
-              after: isHeading ? 80 : 110,
-              line: 276
-            }
-          })
-        );
-        paragraphRuns = [];
-      };
-
-      while (i < lines.length) {
-        const line = lines[i];
-        line.parts.sort((a, b) => a.x - b.x);
-
-        const hasPipeSeparator = line.parts.some((p) => p.str === '|');
-        const colSplits = [];
-        let currentColText = '';
-        for (let k = 0; k < line.parts.length; k++) {
-          const part = line.parts[k];
-          if (part.str === '|') {
-            colSplits.push(currentColText.trim());
-            currentColText = '';
-            continue;
-          }
-          if (k > 0) {
-            const prev = line.parts[k - 1];
-            const gap = part.x - (prev.x + prev.width);
-            if (gap > 38 && !hasPipeSeparator) {
-              colSplits.push(currentColText.trim());
-              currentColText = part.str;
-              continue;
-            }
-          }
-          currentColText += (currentColText ? ' ' : '') + part.str;
-        }
-        if (currentColText.trim()) colSplits.push(currentColText.trim());
-
-        if (colSplits.length >= 2 && (hasPipeSeparator || colSplits.every((c) => c.length < 60))) {
-          flushParagraph();
-          const tableRows = [];
-          while (i < lines.length) {
-            const l = lines[i];
-            l.parts.sort((a, b) => a.x - b.x);
-            const rowText = l.parts.map((p) => p.str).join(' ');
-            const cellsText = rowText.includes('|')
-              ? rowText.split('|').map((s) => s.trim()).filter(Boolean)
-              : l.parts.reduce((acc, p, idx) => {
-                  if (idx === 0) return [p.str];
-                  const prev = l.parts[idx - 1];
-                  if (p.x - (prev.x + prev.width) > 35) acc.push(p.str);
-                  else acc[acc.length - 1] += ' ' + p.str;
-                  return acc;
-                }, []);
-
-            if (cellsText.length < 2) break;
-
-            tableRows.push(
-              new TableRow({
-                children: cellsText.map(
-                  (cellStr) =>
-                    new TableCell({
-                      width: { size: Math.floor(100 / cellsText.length), type: WidthType.PERCENTAGE },
-                      borders: {
-                        top: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
-                        bottom: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
-                        left: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
-                        right: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' }
-                      },
-                      children: [
-                        new Paragraph({
-                          children: [new TextRun({ text: cellStr, font: 'Calibri', size: 20 })],
-                          spacing: { before: 40, after: 40 }
-                        })
-                      ]
-                    })
-                )
-              })
-            );
-            i++;
-          }
-
-          if (tableRows.length) {
-            elements.push(new Table({ rows: tableRows, width: { size: 100, type: WidthType.PERCENTAGE } }));
-            elements.push(new Paragraph({ text: '', spacing: { after: 80 } }));
-          }
-          prevLineY = null;
-          continue;
-        }
-
-        const fullLineText = line.parts.map((p) => p.str).join(' ').trim();
-        const isQuestionHeader = /^(Questão\s*\d+|\d{1,2}\.\s+|PROVA\s+DE\s+|TEXTO\s+\d+)/i.test(fullLineText);
-        const isAlternative = /^([a-eA-E]\)|[I|V|X]+\s*[-–.])\s*/.test(fullLineText);
-        const isAllBold = line.parts.every((p) => p.isBold);
-        const verticalGap = prevLineY !== null ? line.y - prevLineY : 0;
-
-        if (
-          isQuestionHeader ||
-          isAlternative ||
-          (isAllBold && fullLineText.length < 95) ||
-          verticalGap > Math.max(16, line.fontSize * 1.45)
-        ) {
-          flushParagraph();
-        }
-
-        if (paragraphRuns.length > 0) {
-          paragraphRuns.push(new TextRun({ text: ' ', font: 'Calibri', size: 22 }));
-        }
-
-        for (let pIdx = 0; pIdx < line.parts.length; pIdx++) {
-          const part = line.parts[pIdx];
-          paragraphRuns.push(
-            new TextRun({
-              text: (pIdx > 0 ? ' ' : '') + part.str,
-              bold: part.isBold || isQuestionHeader,
-              font: 'Calibri',
-              size: isQuestionHeader ? 23 : 22
-            })
-          );
-        }
-
-        if (isQuestionHeader || isAlternative || (isAllBold && fullLineText.length < 95)) {
-          flushParagraph(isQuestionHeader, isAlternative ? 360 : 0);
-          prevLineY = null;
-        } else {
-          prevLineY = line.y;
-        }
-
-        i++;
-      }
-
-      flushParagraph();
-      return elements;
-    }
-
-    /**
-     * 4. RECONSTRUÇÃO DE GRADE EXCEL POR COORDENADAS X/Y
-     */
-    function extractExcelGridFromPage(page) {
-      const items = [...page.items].sort((a, b) => (Math.abs(a.y - b.y) > 5 ? a.y - b.y : a.x - b.x));
-      if (!items.length) return [['']];
-
-      const colClusters = [];
-      for (const it of items) {
-        const match = colClusters.find((c) => Math.abs(c.x - it.x) < 24);
-        if (match) {
-          match.x = (match.x * match.count + it.x) / (match.count + 1);
-          match.count++;
-        } else {
-          colClusters.push({ x: it.x, count: 1 });
-        }
-      }
-      colClusters.sort((a, b) => a.x - b.x);
-
-      const rows = [];
-      let currentRow = null;
-      let currentY = null;
-
-      for (const it of items) {
-        if (currentY === null || Math.abs(it.y - currentY) > 7) {
-          if (currentRow) rows.push(currentRow);
-          currentRow = new Array(colClusters.length).fill('');
-          currentY = it.y;
-        }
-        let bestIdx = 0;
-        let minDiff = Infinity;
-        colClusters.forEach((col, idx) => {
-          const diff = Math.abs(it.x - col.x);
-          if (diff < minDiff) {
-            minDiff = diff;
-            bestIdx = idx;
-          }
-        });
-        currentRow[bestIdx] = currentRow[bestIdx] ? `${currentRow[bestIdx]} ${it.str}` : it.str;
-      }
-      if (currentRow) rows.push(currentRow);
-
-      return rows.map((r) => r.filter((_, idx) => rows.some((row) => row[idx] !== '')));
-    }
-
-    /**
-     * EXECUTOR PRINCIPAL
-     */
-    document.getElementById('convertBtn').addEventListener('click', async () => {
-      const file = fileInput.files[0];
-      if (!file) {
-        setStatus('Selecione um arquivo antes de converter.', true);
-        return;
-      }
-
-      const mode = document.getElementById('conversionMode').value;
-      const removeNoise = document.getElementById('cleanNoise').checked;
-      const scale = document.getElementById('ultraDpi').checked ? 3.0 : 2.0;
-      const baseName = file.name.replace(/\.[^.]+$/, '');
-
-      try {
-        setStatus('Analisando estrutura, gráficos e layout do documento...');
-        const buffer = await file.arrayBuffer();
-
-        // A) PDF -> WORD EDITÁVEL + TABELAS + IMAGENS RETIDAS (.DOCX REAL)
-        if (mode === 'pdf-to-docx-structured') {
-          const pages = await parsePdfStructure(buffer.slice(0), removeNoise);
-          const { Document, Packer, Paragraph, TextRun, ImageRun, PageBreak } = window.docx;
-          const allChildren = [];
-
-          for (let idx = 0; idx < pages.length; idx++) {
-            const p = pages[idx];
-            setStatus(`Processando página ${p.pageNum} de ${pages.length}...`);
-            allChildren.push(...buildDocxElementsForPage(p));
-
-            // Sempre que a página tiver imagem ou gráfico vetorial, anexa a representação visual HD
-            if (p.hasVisualFigure) {
-              const rendered = await renderPdfPageAsPng(buffer.slice(0), p.pageNum, scale);
-              const targetWidth = 540;
-              const targetHeight = Math.round(targetWidth * (rendered.heightPts / rendered.widthPts));
-
-              allChildren.push(
-                new Paragraph({
-                  spacing: { before: 140, after: 60 },
-                  children: [
-                    new TextRun({
-                      text: `[Referência visual — elementos gráficos da página ${p.pageNum}]`,
-                      italics: true,
-                      color: '64748B',
-                      size: 18,
-                      font: 'Calibri'
-                    })
-                  ]
-                }),
-                new Paragraph({
-                  spacing: { before: 40, after: 160 },
-                  children: [
-                    new ImageRun({
-                      data: rendered.bytes,
-                      transformation: { width: targetWidth, height: targetHeight }
-                    })
-                  ]
-                })
-              );
-            }
-
-            if (idx < pages.length - 1) {
-              allChildren.push(new Paragraph({ children: [new PageBreak()] }));
-            }
-          }
-
-          const doc = new Document({
-            sections: [{
-              properties: { page: { margin: { top: 720, bottom: 720, left: 850, right: 850 } } },
-              children: allChildren
-            }]
-          });
-
-          const blob = await Packer.toBlob(doc);
-          triggerDownload(blob, `${baseName}_editavel.docx`);
-          setStatus('Concluído! Arquivo .docx gerado com texto estruturado, tabelas e imagens preservadas.');
-        }
-
-        // B) PDF -> WORD COM FIDELIDADE VISUAL EXATA (100% IGUAL AO ORIGINAL)
-        else if (mode === 'pdf-to-docx-exact') {
-          const pdf = await pdfjsLib.getDocument({ data: buffer.slice(0) }).promise;
-          const { Document, Packer, Paragraph, ImageRun } = window.docx;
-          const sections = [];
-
-          for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-            setStatus(`Renderizando página ${pageNum} de ${pdf.numPages} em alta definição...`);
-            const rendered = await renderPdfPageAsPng(buffer.slice(0), pageNum, scale);
-
-            sections.push({
-              properties: {
-                page: {
-                  size: { width: Math.round(rendered.widthPts * 20), height: Math.round(rendered.heightPts * 20) },
-                  margin: { top: 0, bottom: 0, left: 0, right: 0 }
-                }
-              },
-              children: [
-                new Paragraph({
-                  spacing: { before: 0, after: 0 },
-                  children: [
-                    new ImageRun({
-                      data: rendered.bytes,
-                      transformation: {
-                        width: Math.round(rendered.widthPts * 1.333),
-                        height: Math.round(rendered.heightPts * 1.333)
-                      }
-                    })
-                  ]
-                })
-              ]
-            });
-          }
-
-          const doc = new Document({ sections });
-          const blob = await Packer.toBlob(doc);
-          triggerDownload(blob, `${baseName}_layout_exato.docx`);
-          setStatus('Concluído! Documento .docx gerado preservando 100% do layout e imagens do PDF.');
-        }
-
-        // C) PDF -> EXCEL (.XLSX)
-        else if (mode === 'pdf-to-xlsx') {
-          const pages = await parsePdfStructure(buffer.slice(0), removeNoise);
-          const wb = XLSX.utils.book_new();
-
-          pages.forEach((p) => {
-            const grid = extractExcelGridFromPage(p);
-            const ws = XLSX.utils.aoa_to_sheet(grid);
-            ws['!cols'] = (grid[0] || []).map((_, cIdx) => {
-              const maxChars = grid.reduce((m, row) => Math.max(m, String(row[cIdx] || '').length), 10);
-              return { wch: Math.min(maxChars + 5, 60) };
-            });
-            XLSX.utils.book_append_sheet(wb, ws, `Pagina_${p.pageNum}`);
-          });
-
-          XLSX.writeFile(wb, `${baseName}_planilha.xlsx`);
-          setStatus('Concluído! Planilha .xlsx gerada com alinhamento por colunas e ajuste de largura.');
-        }
-
-        // D) PDF -> POWERPOINT (.PPTX)
-        else if (mode === 'pdf-to-pptx') {
-          const pdf = await pdfjsLib.getDocument({ data: buffer.slice(0) }).promise;
-          const pptx = new window.PptxGenJS();
-
-          for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-            setStatus(`Convertendo slide ${pageNum} de ${pdf.numPages} em alta definição...`);
-            const rendered = await renderPdfPageAsPng(buffer.slice(0), pageNum, scale);
-            const isPortrait = rendered.heightPts > rendered.widthPts;
-            const slideW = isPortrait ? 7.5 : 13.333;
-            const slideH = isPortrait ? 10.0 : 7.5;
-
-            pptx.defineLayout({ name: `CUSTOM_${pageNum}`, width: slideW, height: slideH });
-            pptx.layout = `CUSTOM_${pageNum}`;
-
-            const slide = pptx.addSlide();
-            slide.addImage({ data: rendered.dataUrl, x: 0, y: 0, w: slideW, h: slideH });
-          }
-
-          await pptx.writeFile({ fileName: `${baseName}_apresentacao.pptx` });
-          setStatus('Concluído! Apresentação .pptx gerada na proporção exata das páginas e com imagens nítidas.');
-        }
-
-        // E) WORD (.DOCX) -> PDF (COM IMAGENS EMBUTIDAS PRESERVADAS)
-        else if (mode === 'docx-to-pdf') {
-          const result = await window.mammoth.convertToHtml(
-            { arrayBuffer: buffer },
-            {
-              convertImage: window.mammoth.images.imgElement((image) =>
-                image.read('base64').then((imageBuffer) => ({
-                  src: `data:${image.contentType};base64,${imageBuffer}`
-                }))
-              )
-            }
-          );
-
-          const container = document.createElement('div');
-          container.innerHTML = `
-            <div style="font-family: 'Calibri', 'Arial', sans-serif; font-size: 11.5pt; line-height: 1.5; color: #1e293b; padding: 10px;">
-              <style>
-                table { border-collapse: collapse; width: 100%; margin: 12px 0; }
-                td, th { border: 1px solid #94a3b8; padding: 6px 8px; }
-                img { max-width: 100%; height: auto; display: block; margin: 10px auto; }
-                p { margin-bottom: 10px; text-align: justify; }
-              </style>
-              ${result.value}
-            </div>
-          `;
-
-          await html2pdf()
-            .set({
-              margin: [15, 15, 15, 15],
-              filename: `${baseName}.pdf`,
-              image: { type: 'png', quality: 1.0 },
-              html2canvas: { scale: 2.5, useCORS: true, allowTaint: true },
-              jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-            })
-            .from(container)
-            .save();
-
-          setStatus('Concluído! PDF gerado a partir do Word com tabelas e imagens preservadas.');
-        }
-
-        // F) EXCEL (.XLSX) -> PDF
-        else if (mode === 'xlsx-to-pdf') {
-          const wb = XLSX.read(buffer, { type: 'array' });
-          const ws = wb.Sheets[wb.SheetNames[0]];
-          const htmlTable = XLSX.utils.sheet_to_html(ws);
-
-          const container = document.createElement('div');
-          container.innerHTML = `
-            <div style="font-family: Arial, sans-serif; font-size: 10pt; padding: 8px;">
-              <style>
-                table { border-collapse: collapse; width: 100%; }
-                td, th { border: 1px solid #cbd5e1; padding: 5px 8px; text-align: left; }
-                tr:nth-child(even) { background-color: #f8fafc; }
-              </style>
-              ${htmlTable}
-            </div>
-          `;
-
-          await html2pdf()
-            .set({
-              margin: [10, 10, 10, 10],
-              filename: `${baseName}.pdf`,
-              image: { type: 'png', quality: 1.0 },
-              html2canvas: { scale: 2.5 },
-              jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
-            })
-            .from(container)
-            .save();
-
-          setStatus('Concluído! PDF gerado em modo paisagem A4 ajustado à largura da planilha.');
-        }
-      } catch (err) {
-        console.error(err);
-        setStatus(`Falha ao converter: ${err.message || 'verifique se o formato do arquivo corresponde à opção escolhida.'}`, true);
-      }
+  document.getElementById("recordCountBadge").textContent =
+    `${records.length} ${records.length === 1 ? "registro" : "registros"}`;
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="10" style="text-align:center; color:#64748b; padding:22px;">
+          ${records.length === 0
+            ? "Nenhum registro catalogado ainda. Preencha o formulário ao lado ou clique em <strong>+ Carregar Exemplos</strong>."
+            : "Nenhum registro corresponde ao filtro de busca."}
+        </td>
+      </tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(({ rec, idx }) => `
+    <tr>
+      <td>${idx + 1}</td>
+      <td><strong>${escapeHtml(rec["082$2"] || rec._cdiju || "")}</strong></td>
+      <td><strong>${escapeHtml(rec["090$b"])}</strong></td>
+      <td>${escapeHtml(rec["100$a"])}</td>
+      <td>${escapeHtml(rec["245$a"])}</td>
+      <td>${escapeHtml(rec["260$c"])}</td>
+      <td>${escapeHtml(rec["650$a_1"])}</td>
+      <td>${escapeHtml(rec["650$a_2"])}</td>
+      <td>${escapeHtml(rec["650$a_3"])}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn-secondary btn-sm" onclick="editRecord(${idx})">Editar</button>
+        <button class="btn-danger" onclick="deleteRecord(${idx})">Excluir</button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+function escapeHtml(str) {
+  return (str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function getHeaders() {
+  return ["082$2", "090$b", "100$a", "245$a", "260$c", "650$a", "650$a", "650$a"];
+}
+
+function getRowsAsArrays() {
+  return records.map(r => [
+    r["082$2"] || r._cdiju || "",
+    r["090$b"] || "",
+    r["100$a"] || "",
+    r["245$a"] || "",
+    r["260$c"] || "",
+    r["650$a_1"] || "",
+    r["650$a_2"] || "",
+    r["650$a_3"] || ""
+  ]);
+}
+
+function exportCSV() {
+  if (records.length === 0) {
+    showToast("Não há registros para exportar.");
+    return;
+  }
+  const sep = ";";
+  const lines = [getHeaders().join(sep)];
+  for (const row of getRowsAsArrays()) {
+    const escaped = row.map(val => `"${String(val || "").replace(/"/g, '""')}"`);
+    lines.push(escaped.join(sep));
+  }
+  const bom = "\uFEFF";
+  const blob = new Blob([bom + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "catalogacao_cdiju_biblivre.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Arquivo CSV exportado com sucesso.");
+}
+
+function copyTSV() {
+  if (records.length === 0) {
+    showToast("Não há registros para copiar.");
+    return;
+  }
+  const lines = [getHeaders().join("\t")];
+  for (const row of getRowsAsArrays()) {
+    lines.push(row.map(v => String(v || "").replace(/\t/g, " ")).join("\t"));
+  }
+  navigator.clipboard.writeText(lines.join("\n")).then(() => {
+    showToast("Tabela copiada! Cole diretamente (Ctrl+V) no Excel.");
+  }).catch(() => {
+    showToast("Não foi possível acessar a área de transferência.");
+  });
+}
+
+function loadSampleData() {
+  const samples = [
+    { titulo: "A vida no caminho das águas", autor: "INEC", ano: "2026", s1: "Meio Ambiente", s2: "Sustentabilidade", s3: "Água" },
+    { titulo: "O mistério do relógio antigo", autor: "Beatriz Monteiro", ano: "2023", s1: "Mistério", s2: "Investigação", s3: "" },
+    { titulo: "As fábulas de Esopo ilustradas", autor: "Esopo", ano: "2021", s1: "Fábulas", s2: "Animais", s3: "Moral" },
+    { titulo: "Poemas que brincam de rimar", autor: "Roseana Murray", ano: "2022", s1: "Poesia", s2: "Rimas", s3: "Humor" }
+  ];
+
+  for (const s of samples) {
+    const cls = classifyByTitleAndSubjects(s.titulo, s.s1, s.s2, s.s3);
+    const cutter = buildCutterSuggestion(s.autor, s.titulo);
+    records.push({
+      _id: generateId(),
+      "082$2": cls.code,
+      "090$b": `${cls.code} - ${cls.color} ${cutter}`,
+      "100$a": s.autor,
+      "245$a": s.titulo,
+      "260$c": s.ano,
+      "650$a_1": s.s1,
+      "650$a_2": s.s2,
+      "650$a_3": s.s3,
+      "_cdiju": cls.code,
+      "_cor": cls.color,
+      "_cutter": cutter
     });
-  </script>
+  }
+
+  persistRecords();
+  renderTable();
+  showToast("4 registros de exemplo adicionados.");
+}
+
+function clearAllRecords() {
+  if (records.length === 0) return;
+  records = [];
+  persistRecords();
+  renderTable();
+  showToast("Todos os registros locais foram removidos.");
+}
+
+function persistRecords() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  } catch (e) {}
+}
+
+function loadPersistedRecords() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) records = parsed;
+    }
+  } catch (e) {
+    records = [];
+  }
+}
+
+/* --- Integração Supabase (Banco de Dados Online) --- */
+function loadCloudConfig() {
+  try {
+    const raw = localStorage.getItem(CLOUD_CFG_KEY);
+    if (raw) {
+      const cfg = JSON.parse(raw);
+      if (cfg && cfg.url && cfg.key) {
+        cloudConfig = { url: cfg.url.replace(/\/+$/, ""), key: cfg.key.trim() };
+        document.getElementById("supabaseUrl").value = cloudConfig.url;
+        document.getElementById("supabaseKey").value = cloudConfig.key;
+        updateCloudBadge(true, "Supabase Configurado");
+      }
+    }
+  } catch (e) {}
+}
+
+function isCloudConfigured() {
+  return Boolean(cloudConfig.url && cloudConfig.key);
+}
+
+function updateCloudBadge(ok, text) {
+  const b = document.getElementById("cloudStatusBadge");
+  b.textContent = text;
+  b.className = ok ? "badge badge-cloud-ok" : "badge badge-cloud-warn";
+}
+
+function toggleSqlHelper() {
+  const box = document.getElementById("sqlHelperBox");
+  box.style.display = box.style.display === "none" ? "block" : "none";
+}
+
+function recordToCloudRow(rec) {
+  return {
+    id: rec._id || generateId(),
+    c_082_2: rec["082$2"] || rec._cdiju || "",
+    c_090_b: rec["090$b"] || "",
+    c_100_a: rec["100$a"] || "",
+    c_245_a: rec["245$a"] || "",
+    c_260_c: rec["260$c"] || "",
+    c_650_a_1: rec["650$a_1"] || "",
+    c_650_a_2: rec["650$a_2"] || "",
+    c_650_a_3: rec["650$a_3"] || "",
+    cdiju_code: rec._cdiju || rec["082$2"] || "",
+    cor_etiqueta: rec._cor || "",
+    cutter_code: rec._cutter || "",
+    updated_at: new Date().toISOString()
+  };
+}
+
+function cloudRowToRecord(row) {
+  return {
+    _id: row.id,
+    "082$2": row.c_082_2 || row.cdiju_code || "",
+    "090$b": row.c_090_b || "",
+    "100$a": row.c_100_a || "",
+    "245$a": row.c_245_a || "",
+    "260$c": row.c_260_c || "",
+    "650$a_1": row.c_650_a_1 || "",
+    "650$a_2": row.c_650_a_2 || "",
+    "650$a_3": row.c_650_a_3 || "",
+    "_cdiju": row.cdiju_code || row.c_082_2 || "",
+    "_cor": row.cor_etiqueta || "",
+    "_cutter": row.cutter_code || ""
+  };
+}
+
+function cloudHeaders(preferUpsert) {
+  const h = {
+    "apikey": cloudConfig.key,
+    "Authorization": `Bearer ${cloudConfig.key}`,
+    "Content-Type": "application/json"
+  };
+  if (preferUpsert) {
+    h["Prefer"] = "resolution=merge-duplicates,return=representation";
+  }
+  return h;
+}
+
+async function upsertRecordToCloud(rec) {
+  if (!isCloudConfigured()) return;
+  try {
+    const resp = await fetch(`${cloudConfig.url}/rest/v1/catalogacao_cdiju?on_conflict=id`, {
+      method: "POST",
+      headers: cloudHeaders(true),
+      body: JSON.stringify([recordToCloudRow(rec)])
+    });
+    if (resp.ok) {
+      updateCloudBadge(true, "Sincronizado c/ Supabase");
+    } else {
+      updateCloudBadge(false, "Erro ao Salvar na Nuvem");
+    }
+  } catch (e) {
+    updateCloudBadge(false, "Sem Conexão c/ Nuvem");
+  }
+}
+
+async function deleteRecordFromCloud(id) {
+  if (!isCloudConfigured() || !id) return;
+  try {
+    await fetch(`${cloudConfig.url}/rest/v1/catalogacao_cdiju?id=eq.${encodeURIComponent(id)}`, {
+      method: "DELETE",
+      headers: cloudHeaders(false)
+    });
+  } catch (e) {}
+}
+
+async function syncFromCloud() {
+  if (!isCloudConfigured()) {
+    showToast("Configure a URL e a Anon Key do Supabase primeiro.");
+    return;
+  }
+  try {
+    const resp = await fetch(`${cloudConfig.url}/rest/v1/catalogacao_cdiju?select=*&order=updated_at.asc`, {
+      method: "GET",
+      headers: cloudHeaders(false)
+    });
+    if (!resp.ok) {
+      updateCloudBadge(false, "Falha na Leitura Supabase");
+      showToast("Erro ao consultar tabela no Supabase.");
+      return;
+    }
+    const rows = await resp.json();
+    records = rows.map(cloudRowToRecord);
+    persistRecords();
+    renderTable();
+    updateCloudBadge(true, `Nuvem: ${records.length} registros`);
+    showToast("Registros sincronizados com o banco online.");
+  } catch (e) {
+    updateCloudBadge(false, "Erro de Rede");
+    showToast("Não foi possível conectar ao Supabase.");
+  }
+}
+
+async function pushAllToCloud() {
+  if (!isCloudConfigured()) {
+    showToast("Configure a URL e a Anon Key do Supabase primeiro.");
+    return;
+  }
+  if (records.length === 0) {
+    showToast("Não há registros locais para enviar.");
+    return;
+  }
+  try {
+    const payload = records.map(recordToCloudRow);
+    const resp = await fetch(`${cloudConfig.url}/rest/v1/catalogacao_cdiju?on_conflict=id`, {
+      method: "POST",
+      headers: cloudHeaders(true),
+      body: JSON.stringify(payload)
+    });
+    if (resp.ok) {
+      updateCloudBadge(true, `Nuvem: ${records.length} registros`);
+      showToast(`${records.length} registros enviados para a nuvem.`);
+    } else {
+      updateCloudBadge(false, "Erro ao Enviar");
+      showToast("Falha ao enviar registros ao Supabase.");
+    }
+  } catch (e) {
+    showToast("Erro de conexão ao enviar registros.");
+  }
+}
+
+async function saveCloudConfigAndSync() {
+  const url = document.getElementById("supabaseUrl").value.trim().replace(/\/+$/, "");
+  const key = document.getElementById("supabaseKey").value.trim();
+  if (!url || !key) {
+    showToast("Preencha a URL e a Anon Key do Supabase.");
+    return;
+  }
+  cloudConfig = { url, key };
+  try {
+    localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudConfig));
+  } catch (e) {}
+  await syncFromCloud();
+}
+
+function renderQuickSubjects() {
+  const quick = ["Contos", "Fábulas", "Mistério", "Fantasia", "Poesia", "Meio Ambiente", "Folclore"];
+  const el = document.getElementById("quickSubjects");
+  el.innerHTML = quick.map(tag => `
+    <span class="chip" onclick="setQuickSubject('${tag}')">${tag}</span>
+  `).join("");
+}
+
+function setQuickSubject(tag) {
+  document.getElementById("assunto1").value = tag;
+  onInputChanged();
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+populateCDIJUSelect();
+renderQuickSubjects();
+loadPersistedRecords();
+loadCloudConfig();
+renderTable();
+updateComputedPreview();
+if (isCloudConfigured()) {
+  syncFromCloud();
+}
+</script>
 </body>
 </html>
+"""
+
+final_html = html_template.replace("__CDIJU_JSON__", cdiju_json)
+with open("sistema_catalogacao_cdiju_biblivre.html", "w", encoding="utf-8") as f:
+    f.write(final_html)
+
+print("Saved updated HTML successfully. Size:", len(final_html))
