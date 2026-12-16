@@ -1,9 +1,2202 @@
-import os, re
+import re
 
-print("Files:", os.listdir("."))
 with open("sistema_catalogacao_cdiju_biblivre_v2.html", "r", encoding="utf-8") as f:
     src = f.read()
 
 m = re.search(r"const CDIJU_DATA = (\[.*?\]);", src, re.DOTALL)
 cdiju_json = m.group(1)
-print("CDIJU_DATA extracted:", len(cdiju_json))
+
+new_html = r"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Classificação e Catalogação — CDIJU v6, MARC 21 &amp; Biblivre</title>
+<style>
+  :root {
+    --bg: #eef2f6;
+    --surface: #ffffff;
+    --surface-alt: #f8fafc;
+    --primary: #1e3a5f;
+    --primary-hover: #152b47;
+    --accent: #0f766e;
+    --accent-bright: #0d9488;
+    --accent-light: #e6f4f1;
+    --accent-border: #5eead4;
+    --input-bg: #fffbeb;
+    --input-bg-hover: #fef3c7;
+    --input-border: #0f766e;
+    --border: #cbd5e1;
+    --border-light: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --danger: #b91c1c;
+    --warning: #b45309;
+    --success: #15803d;
+    --radius: 10px;
+    --shadow: 0 3px 12px rgba(15, 23, 42, 0.07);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.48;
+    padding: 20px;
+  }
+
+  .container {
+    max-width: 1480px;
+    margin: 0 auto;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1e3a5f 0%, #153e5c 100%);
+    color: #fff;
+    padding: 20px 24px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  header h1 {
+    font-size: 1.38rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  header p {
+    font-size: 0.9rem;
+    opacity: 0.92;
+    margin-top: 3px;
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .guide-banner {
+    background: #ffffff;
+    border: 1px solid #bae6fd;
+    border-left: 5px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 12px 18px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  }
+
+  .guide-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    font-size: 0.85rem;
+    color: var(--text);
+  }
+
+  .guide-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.76rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  button, .btn-link {
+    font-family: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover {
+    background: #115e59;
+  }
+
+  .btn-secondary {
+    background: #fff;
+    color: var(--primary);
+    border-color: var(--border);
+  }
+  .btn-secondary:hover {
+    background: var(--surface-alt);
+    border-color: #94a3b8;
+  }
+
+  .btn-ghost {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+  .btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  .btn-danger {
+    background: #fee2e2;
+    color: var(--danger);
+    border-color: #fecaca;
+    padding: 5px 10px;
+    font-size: 0.8rem;
+  }
+  .btn-danger:hover {
+    background: #fecaca;
+  }
+
+  .btn-sm {
+    padding: 6px 11px;
+    font-size: 0.8rem;
+  }
+
+  .grid-main {
+    display: grid;
+    grid-template-columns: 495px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 1120px) {
+    .grid-main {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+  }
+
+  /* Destaque máximo na coluna de preenchimento */
+  .card-fillable {
+    border: 2.5px solid var(--accent);
+    background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 14%, #ffffff 100%);
+    box-shadow: 0 8px 24px rgba(15, 118, 110, 0.13);
+  }
+
+  .card-fillable .card-title {
+    background: var(--accent);
+    color: #ffffff;
+    margin: -20px -20px 16px -20px;
+    padding: 14px 20px;
+    border-radius: 7px 7px 0 0;
+    border-bottom: none;
+  }
+
+  .fillable-legend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #fef9c3;
+    border: 1.5px solid #facc15;
+    border-radius: 7px;
+    padding: 8px 12px;
+    margin-bottom: 14px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #713f12;
+  }
+
+  .legend-swatch {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    background: var(--input-bg);
+    border: 2px solid var(--accent);
+    border-left: 5px solid var(--accent);
+    border-radius: 4px;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  .card-title {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 14px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-box {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-left: 5px solid var(--accent);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04);
+  }
+
+  .section-box-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 11px;
+    gap: 8px;
+  }
+
+  .section-box-title {
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--accent);
+  }
+
+  .form-group {
+    margin-bottom: 12px;
+  }
+
+  .form-group:last-child {
+    margin-bottom: 0;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 5px;
+  }
+
+  .tag-pill {
+    font-family: Consolas, Monaco, monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    color: #1e3a5f;
+  }
+
+  .edit-pill {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #fef08a;
+    color: #854d0e;
+    border: 1px solid #eab308;
+    margin-left: 6px;
+  }
+
+  .req-star {
+    color: var(--danger);
+    margin-left: 3px;
+    font-size: 0.95rem;
+  }
+
+  .hint {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* Destaque reforçado para todos os campos preenchíveis */
+  input[type="text"],
+  input[type="number"],
+  select,
+  textarea.fillable-area {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2px solid #0f766e;
+    border-left: 6px solid #0f766e;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 0.93rem;
+    font-weight: 500;
+    color: #0f172a;
+    background: var(--input-bg);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 118, 110, 0.08);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+  }
+
+  input::placeholder {
+    color: #78716c;
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  input:hover,
+  select:hover {
+    border-color: #0d9488;
+    background: #ffffff;
+  }
+
+  input:focus,
+  select:focus,
+  textarea.fillable-area:focus {
+    outline: none;
+    border-color: #0284c7;
+    border-left-color: #0284c7;
+    background: #ffffff;
+    box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.22);
+  }
+
+  /* Busca da tabela com estilo neutro para diferenciar do formulário */
+  .search-input {
+    max-width: 320px;
+    border: 1px solid var(--border) !important;
+    border-left: 1px solid var(--border) !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    padding: 7px 11px !important;
+    font-size: 0.84rem !important;
+  }
+
+  .cutter-box {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .cutter-box input {
+    flex: 1;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    background: var(--accent-light);
+    color: var(--accent);
+  }
+
+  .badge-edit {
+    background: #fef3c7;
+    color: var(--warning);
+  }
+
+  .auto-panel {
+    background: #f1f5f9;
+    border: 1px dashed #94a3b8;
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+
+  .auto-panel-caption {
+    font-size: 0.77rem;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .auto-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  @media (max-width: 640px) {
+    .auto-grid, .form-row {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .auto-field {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 9px 11px;
+  }
+
+  .auto-field-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 3px;
+  }
+
+  .auto-field .tag-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--primary);
+    font-family: Consolas, Monaco, monospace;
+    background: #e2e8f0;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+
+  .auto-field .field-name {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .auto-field .field-val {
+    font-size: 0.93rem;
+    font-weight: 700;
+    color: var(--text);
+    word-break: break-word;
+    min-height: 21px;
+    margin-top: 2px;
+  }
+
+  /* Bloco de código MARC 21 pronto para copiar */
+  .marc-box {
+    margin-top: 14px;
+    background: #0f172a;
+    border: 1.5px solid #1e3a5f;
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: #e2e8f0;
+  }
+
+  .marc-box-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .marc-box-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #5eead4;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .marc-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .marc-format-select {
+    width: auto !important;
+    padding: 4px 8px !important;
+    font-size: 0.76rem !important;
+    border: 1px solid #334155 !important;
+    border-left: 1px solid #334155 !important;
+    background: #1e293b !important;
+    color: #f8fafc !important;
+    box-shadow: none !important;
+    border-radius: 5px !important;
+  }
+
+  .marc-code-area {
+    width: 100%;
+    min-height: 145px;
+    background: #020617;
+    color: #a7f3d0;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    resize: vertical;
+  }
+
+  .marc-code-area:focus {
+    outline: none;
+    border-color: #2dd4bf;
+  }
+
+  .color-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.3);
+    vertical-align: middle;
+    margin-right: 5px;
+  }
+
+  .color-config-box {
+    margin-top: 10px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 10px 12px;
+  }
+
+  .color-config-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .color-config-list {
+    margin-top: 8px;
+    max-height: 165px;
+    overflow-y: auto;
+    border-top: 1px solid var(--border-light);
+    padding-top: 8px;
+    font-size: 0.79rem;
+  }
+
+  .color-rule-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 6px;
+    border-radius: 5px;
+    background: #fff;
+    border: 1px solid var(--border-light);
+    margin-bottom: 5px;
+    gap: 8px;
+  }
+
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border-light);
+    border-radius: 7px;
+    max-height: 500px;
+    overflow-y: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+  }
+
+  th {
+    background: var(--primary);
+    color: #fff;
+    font-weight: 600;
+    text-align: left;
+    padding: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border-light);
+    vertical-align: top;
+  }
+
+  tr:nth-child(even) td {
+    background: var(--surface-alt);
+  }
+
+  tr:hover td {
+    background: #eef6f5;
+  }
+
+  .toolbar-table {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .suggestion-list {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .chip {
+    font-size: 0.74rem;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #1e293b;
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  .chip:hover {
+    background: var(--accent-light);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .chip.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .librarian-footer {
+    margin-top: 22px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-top: 4px solid var(--primary);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .librarian-footer-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .librarian-footer p {
+    font-size: 0.85rem;
+    color: #334155;
+    line-height: 1.55;
+  }
+
+  .librarian-footer-meta {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-light);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-weight: 500;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.2s ease;
+    z-index: 999;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Sistema de Classificação e Catalogação — CDIJU v6, MARC 21 &amp; Biblivre</h1>
+      <p>Preencha os campos destacados à esquerda, copie o registro MARC 21 pronto ou exporte a planilha para o Biblivre.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-primary" onclick="exportCSV()">⬇ Exportar CSV (Excel / Biblivre)</button>
+      <button class="btn-secondary" onclick="copyTSV()">📋 Copiar p/ Colar no Excel</button>
+      <button class="btn-ghost" onclick="loadSampleData()">+ Carregar Exemplos</button>
+      <button class="btn-ghost" onclick="clearAllRecords()">🗑 Limpar Registros</button>
+    </div>
+  </header>
+
+  <div class="guide-banner">
+    <div class="guide-steps">
+      <div class="guide-step"><span class="step-num">1</span> <span>Preencha os <strong>campos em destaque</strong> (Título, Autor, Ano e Assuntos)</span></div>
+      <div class="guide-step"><span class="step-num">2</span> <span>Confira o <strong>CDIJU (082$2)</strong>, a <strong>Cor</strong>, o <strong>Cutter</strong> e o <strong>Código MARC 21</strong></span></div>
+      <div class="guide-step"><span class="step-num">3</span> <span>Copie o <strong>MARC 21</strong> direto para o Biblivre ou clique em <strong>Adicionar à Planilha</strong></span></div>
+    </div>
+    <span class="badge">495 códigos CDIJU v6 carregados</span>
+  </div>
+
+  <div class="grid-main">
+    <!-- COLUNA ESQUERDA: CAMPOS PREENCHÍVEIS EM ALTO DESTAQUE -->
+    <div class="card card-fillable">
+      <div class="card-title">
+        <span>✏️ 1. Campos Preenchíveis (Entrada de Dados)</span>
+        <span class="badge badge-edit" id="editBadge" style="display:none;">Editando Registro</span>
+      </div>
+
+      <div class="fillable-legend">
+        <span><span class="legend-swatch"></span>Caixas com fundo creme e borda verde são editáveis</span>
+        <span>* Obrigatórios</span>
+      </div>
+
+      <form id="catalogForm" onsubmit="handleSaveRecord(event)">
+        <input type="hidden" id="editIndex" value="-1">
+
+        <!-- Bloco A: Identificação Bibliográfica -->
+        <div class="section-box">
+          <div class="section-box-header">
+            <span class="section-box-title">A. Identificação da Obra</span>
+            <span class="edit-pill">Preencher</span>
+          </div>
+
+          <div class="form-group">
+            <label for="titulo">
+              <span>Título da Obra <span class="req-star">*</span></span>
+              <span class="tag-pill">245$a</span>
+            </label>
+            <input type="text" id="titulo" required placeholder="Digite aqui o título completo da obra..." oninput="onInputChanged()">
+            <div class="hint" id="titleLetterHint">Inicial p/ Cutter (ignorando artigo inicial): —</div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="autor">
+                <span>Autor <span class="req-star">*</span></span>
+                <span class="tag-pill">100$a</span>
+              </label>
+              <input type="text" id="autor" required placeholder="Ex.: Ana Maria Machado" oninput="onInputChanged()">
+              <div class="hint" id="authorSurnameHint">Sobrenome p/ Cutter: —</div>
+            </div>
+            <div class="form-group">
+              <label for="ano">
+                <span>Ano de Publicação</span>
+                <span class="tag-pill">260$c</span>
+              </label>
+              <input type="text" id="ano" maxlength="10" placeholder="Ex.: 2026" oninput="onInputChanged()">
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloco B: Indexação por Assunto -->
+        <div class="section-box">
+          <div class="section-box-header">
+            <span class="section-box-title">B. Assuntos / Descritores</span>
+            <span class="edit-pill">Preencher</span>
+          </div>
+
+          <div class="form-group">
+            <label for="assunto1">
+              <span>Assunto 1 (Principal)</span>
+              <span class="tag-pill">650$a</span>
+            </label>
+            <input type="text" id="assunto1" list="assuntosDatalist" placeholder="Digite ou selecione um assunto..." oninput="onInputChanged()">
+            <div class="suggestion-list" id="quickSubjects"></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="assunto2">
+                <span>Assunto 2</span>
+                <span class="tag-pill">650$a</span>
+              </label>
+              <input type="text" id="assunto2" list="assuntosDatalist" placeholder="Opcional" oninput="onInputChanged()">
+            </div>
+            <div class="form-group">
+              <label for="assunto3">
+                <span>Assunto 3</span>
+                <span class="tag-pill">650$a</span>
+              </label>
+              <input type="text" id="assunto3" list="assuntosDatalist" placeholder="Opcional" oninput="onInputChanged()">
+            </div>
+          </div>
+        </div>
+
+        <datalist id="assuntosDatalist">
+          <option value="Contos">
+          <option value="Fábulas">
+          <option value="Aventura">
+          <option value="Mistério">
+          <option value="Terror">
+          <option value="Fantasia">
+          <option value="Humor">
+          <option value="Cotidiano">
+          <option value="Romance Infanto-Juvenil">
+          <option value="Poesia">
+          <option value="Folclore">
+          <option value="Mitos e Lendas">
+          <option value="Cordel">
+          <option value="História em Quadrinhos">
+          <option value="Meio Ambiente">
+          <option value="Sustentabilidade">
+          <option value="Animais">
+          <option value="Matemática">
+          <option value="História">
+          <option value="Geografia">
+          <option value="Ciências">
+          <option value="Saúde">
+          <option value="Cidadania">
+          <option value="Direitos Humanos">
+          <option value="Inclusão">
+          <option value="Biografia">
+          <option value="Bons Modos">
+          <option value="Amizade">
+          <option value="Família">
+          <option value="Escola">
+        </datalist>
+
+        <!-- Bloco C: Classificação CDIJU, Cor da Etiqueta e Cutter -->
+        <div class="section-box">
+          <div class="section-box-header">
+            <span class="section-box-title">C. Classificação, Cor e Cutter</span>
+            <span class="badge" id="matchModeBadge">Auto pelo Título</span>
+          </div>
+
+          <div class="form-group">
+            <label for="cdijuSelect">
+              <span>Código CDIJU v6</span>
+              <span class="tag-pill">082$2 e 090$b</span>
+            </label>
+            <select id="cdijuSelect" onchange="onCdijuChanged()"></select>
+            <div class="suggestion-list" id="titleSuggestions"></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="corSelect">
+                <span>Cor da Etiqueta</span>
+                <span class="tag-pill">090$b</span>
+              </label>
+              <select id="corSelect" onchange="onManualColorChange()">
+                <option value="Branco">Branco</option>
+                <option value="Amarelo">Amarelo</option>
+                <option value="Verde">Verde</option>
+                <option value="Azul">Azul</option>
+                <option value="Roxo">Roxo</option>
+                <option value="Laranja">Laranja</option>
+                <option value="Rosa">Rosa</option>
+                <option value="Vermelho">Vermelho</option>
+                <option value="Preto">Preto</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="cutterInput">
+                <span>Código Cutter-Sanborn</span>
+                <span class="tag-pill">090$b</span>
+              </label>
+              <div class="cutter-box">
+                <input type="text" id="cutterInput" placeholder="Ex.: M149v" oninput="onManualCutterInput()">
+                <button type="button" class="btn-secondary btn-sm" onclick="recalcCutter(true)" title="Recalcular pela tabela Cutter-Sanborn">↻</button>
+                <a class="btn-link btn-secondary btn-sm" href="https://www.tabelacutter.com/" target="_blank" rel="noopener noreferrer" title="Consultar Tabela Cutter externa">🔗 Tabela</a>
+              </div>
+            </div>
+          </div>
+          <div class="hint" id="cutterStatusHint">Cálculo calibrado pela tabela Cutter-Sanborn (sobrenome + inicial do título sem artigo). Você pode editar livremente.</div>
+
+          <!-- Configuração de Alinhamento de Cor por Código CDIJU -->
+          <div class="color-config-box">
+            <div class="color-config-header">
+              <span style="font-size:0.79rem; font-weight:700; color:var(--primary);">🎨 Alinhamento de Cor por Código CDIJU</span>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-secondary btn-sm" onclick="saveColorAlignmentForCurrentCode()" title="Vincula a cor selecionada ao código CDIJU atual e seus subcódigos">Salvar Cor p/ este Código</button>
+                <button type="button" class="btn-secondary btn-sm" onclick="toggleColorConfigPanel()" id="toggleColorCfgBtn">Configurar Cores</button>
+              </div>
+            </div>
+            <div class="hint" id="colorAlignmentHint">Permite padronizar automaticamente uma cor para um código CDIJU (ex.: toda família 028.574 em Verde).</div>
+
+            <div id="colorConfigPanel" style="display:none; margin-top:10px; border-top:1px solid var(--border-light); padding-top:10px;">
+              <div class="form-row" style="margin-bottom:8px;">
+                <div>
+                  <label for="cfgPrefixInput" style="font-size:0.76rem;">Código ou Prefixo CDIJU</label>
+                  <input type="text" id="cfgPrefixInput" placeholder="Ex.: 028.574 ou 028.56">
+                </div>
+                <div>
+                  <label for="cfgColorSelect" style="font-size:0.76rem;">Cor Padrão Vinculada</label>
+                  <select id="cfgColorSelect">
+                    <option value="Branco">Branco</option>
+                    <option value="Amarelo">Amarelo</option>
+                    <option value="Verde">Verde</option>
+                    <option value="Azul">Azul</option>
+                    <option value="Roxo">Roxo</option>
+                    <option value="Laranja">Laranja</option>
+                    <option value="Rosa">Rosa</option>
+                    <option value="Vermelho">Vermelho</option>
+                    <option value="Preto">Preto</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-primary btn-sm" onclick="addCustomColorRule()">+ Aplicar Regra de Cor</button>
+                <button type="button" class="btn-secondary btn-sm" onclick="applyColorRulesToExistingRecords()">Atualizar Registros na Tabela</button>
+                <button type="button" class="btn-secondary btn-sm" onclick="resetColorRules()">Restaurar Padrão</button>
+              </div>
+              <div class="color-config-list" id="colorRulesList"></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:14px;">
+          <button type="submit" class="btn-primary" style="flex:1; padding:11px 16px; font-size:0.93rem;" id="saveBtn">💾 Adicionar à Planilha</button>
+          <button type="button" class="btn-secondary" onclick="resetForm()">Limpar Campos</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- COLUNA DIREITA: PRÉVIA MARC + CÓDIGO MARC 21 PRONTO + PLANILHA -->
+    <div style="display:flex; flex-direction:column; gap:20px;">
+      <div class="card">
+        <div class="card-title">
+          <span>⚙️ 2. Prévia Automática &amp; Código MARC 21 Pronto</span>
+          <span class="badge" id="cdijuDescBadge">—</span>
+        </div>
+
+        <div class="auto-panel">
+          <div class="auto-panel-caption">
+            <span>ℹ️ Campos preenchidos automaticamente em tempo real conforme os dados informados à esquerda:</span>
+          </div>
+          <div class="auto-grid">
+            <div class="auto-field">
+              <div class="auto-field-top">
+                <span class="field-name">Código CDIJU v6</span>
+                <span class="tag-label">082$2</span>
+              </div>
+              <div class="field-val" id="out_082_2">—</div>
+            </div>
+
+            <div class="auto-field">
+              <div class="auto-field-top">
+                <span class="field-name">Notação de Localização ("CDIJU" - "COR" "Cutter")</span>
+                <span class="tag-label">090$b</span>
+              </div>
+              <div class="field-val" id="out_090_b">
+                <span class="color-dot" id="outColorDot"></span>
+                <span id="out_090_b_text">—</span>
+              </div>
+            </div>
+
+            <div class="auto-field">
+              <div class="auto-field-top">
+                <span class="field-name">Autor Padronizado</span>
+                <span class="tag-label">100$a</span>
+              </div>
+              <div class="field-val" id="out_100_a">—</div>
+            </div>
+
+            <div class="auto-field">
+              <div class="auto-field-top">
+                <span class="field-name">Título da Obra</span>
+                <span class="tag-label">245$a</span>
+              </div>
+              <div class="field-val" id="out_245_a">—</div>
+            </div>
+
+            <div class="auto-field">
+              <div class="auto-field-top">
+                <span class="field-name">Ano de Publicação</span>
+                <span class="tag-label">260$c</span>
+              </div>
+              <div class="field-val" id="out_260_c">—</div>
+            </div>
+
+            <div class="auto-field">
+              <div class="auto-field-top">
+                <span class="field-name">Assuntos (650$a / 650$a / 650$a)</span>
+                <span class="tag-label">650$a (1, 2, 3)</span>
+              </div>
+              <div class="field-val" id="out_650_all">—</div>
+            </div>
+          </div>
+
+          <!-- CAMPO MARC 21 PRONTO PARA COPIAR E COLAR -->
+          <div class="marc-box">
+            <div class="marc-box-header">
+              <span class="marc-box-title">🏷️ Código MARC 21 (Pronto para Copiar e Colar no Biblivre)</span>
+              <div class="marc-actions">
+                <select id="marcFormatSelect" class="marc-format-select" onchange="updateComputedPreview()" title="Formato de subcampos MARC 21">
+                  <option value="biblivre">Padrão Biblivre ($a, $b, $c, $2)</option>
+                  <option value="pipe">Padrão MARC Texto (|a, |b, |c, |2)</option>
+                </select>
+                <button type="button" class="btn-primary btn-sm" onclick="copyMarc21()">📋 Copiar MARC 21</button>
+              </div>
+            </div>
+            <textarea id="marc21Output" class="marc-code-area" readonly spellcheck="false" onclick="this.select()"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📋 3. Planilha de Catalogação para Retroalimentação do Biblivre</span>
+          <span class="badge" id="recordCountBadge">0 registros</span>
+        </div>
+
+        <div class="toolbar-table">
+          <input type="text" id="tableSearch" class="search-input" placeholder="🔍 Filtrar registros por título, autor, código ou assunto..." oninput="renderTable()">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-primary btn-sm" onclick="exportCSV()">⬇ Baixar .CSV (UTF-8)</button>
+            <button class="btn-secondary btn-sm" onclick="copyTSV()">📋 Copiar Tabela p/ Excel</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="catalogTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>082$2</th>
+                <th>090$b</th>
+                <th>100$a</th>
+                <th>245$a</th>
+                <th>260$c</th>
+                <th>650$a (Assunto 1)</th>
+                <th>650$a (Assunto 2)</th>
+                <th>650$a (Assunto 3)</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="catalogTableBody">
+              <tr>
+                <td colspan="10" style="text-align:center; color:#64748b; padding:26px;">
+                  Nenhum registro catalogado ainda. Preencha os campos destacados à esquerda ou clique em <strong>+ Carregar Exemplos</strong>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RODAPÉ INSTITUCIONAL -->
+  <footer class="librarian-footer">
+    <div class="librarian-footer-title">
+      <span>📚 Nota Técnica — Importância e Necessidade do Profissional Bibliotecário</span>
+    </div>
+    <p>
+      Esta ferramenta auxilia na agilidade operacional e na padronização estrutural dos registros; contudo, <strong>a atuação, revisão e o acompanhamento técnico do Profissional Bibliotecário (bacharel em Biblioteconomia com registro ativo no CRB) são indispensáveis em todas as etapas do processo de catalogação, classificação e indexação</strong>. Somente o bibliotecário possui a formação teórico-metodológica necessária para analisar criticamente o conteúdo intelectual da obra, validar a notação temática (CDU/CDD/CDIJU), conferir a tabela de Cutter, controlar autoridades e descritores (MARC 21 / AACR2 / RDA) e assegurar a qualidade da recuperação da informação para a comunidade escolar.
+    </p>
+    <div class="librarian-footer-meta">
+      <span>Base integrada: Classificação Decimal Infanto-Juvenil (CDIJU v6 — 495 códigos) • Exportação compatível com MARC 21, Excel e Biblivre.</span>
+      <span>Os registros digitados ficam salvos automaticamente no armazenamento local deste navegador.</span>
+    </div>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CDIJU_DATA = __CDIJU_JSON__;
+
+const STORAGE_KEY = "biblivre_cdiju_catalog_v3";
+const COLOR_RULES_KEY = "biblivre_cdiju_color_rules_v1";
+
+const ARTICLES_PT = new Set([
+  "o", "a", "os", "as",
+  "um", "uma", "uns", "umas",
+  "el", "la", "los", "las",
+  "the", "an", "a"
+]);
+
+const SURNAME_PARTICLES = new Set([
+  "da", "de", "do", "das", "dos", "e", "del", "las", "los", "van", "von", "di", "du"
+]);
+
+const SURNAME_SUFFIXES = new Set([
+  "filho", "neto", "neta", "junior", "júnior", "jr", "sobrinho", "sobrinha", "segundo", "terceiro"
+]);
+
+const COLOR_HEX = {
+  "Branco": "#f8fafc",
+  "Amarelo": "#facc15",
+  "Verde": "#22c55e",
+  "Azul": "#3b82f6",
+  "Roxo": "#a855f7",
+  "Laranja": "#f97316",
+  "Rosa": "#ec4899",
+  "Vermelho": "#ef4444",
+  "Preto": "#1e293b"
+};
+
+const DEFAULT_COLOR_RULES = [
+  { prefix: "028.5111", color: "Laranja" },
+  { prefix: "028.512", color: "Laranja" },
+  { prefix: "028.5135", color: "Verde" },
+  { prefix: "028.514", color: "Roxo" },
+  { prefix: "028.515", color: "Preto" },
+  { prefix: "028.516", color: "Roxo" },
+  { prefix: "028.517", color: "Amarelo" },
+  { prefix: "028.51", color: "Azul" },
+  { prefix: "028.531", color: "Branco" },
+  { prefix: "028.532", color: "Branco" },
+  { prefix: "028.53", color: "Roxo" },
+  { prefix: "028.5411", color: "Roxo" },
+  { prefix: "028.545", color: "Amarelo" },
+  { prefix: "028.54", color: "Verde" },
+  { prefix: "028.551", color: "Branco" },
+  { prefix: "028.552", color: "Vermelho" },
+  { prefix: "028.55", color: "Laranja" },
+  { prefix: "028.5645", color: "Branco" },
+  { prefix: "028.56", color: "Amarelo" },
+  { prefix: "028.574", color: "Verde" },
+  { prefix: "028.576", color: "Branco" },
+  { prefix: "028.578", color: "Verde" },
+  { prefix: "028.579", color: "Laranja" },
+  { prefix: "028.57", color: "Azul" },
+  { prefix: "028.58", color: "Amarelo" }
+];
+
+const TITLE_RULES = [
+  { code: "028.5452", color: "Amarelo", kw: ["cordel", "folheto de cordel", "literatura de cordel"] },
+  { code: "028.5521", color: "Vermelho", kw: ["quadrinhos", "hq", "super-herói", "super-heroi", "batman", "homem-aranha", "turma da mônica"] },
+  { code: "028.5522", color: "Vermelho", kw: ["aventura em quadrinhos", "fantasia em quadrinhos"] },
+  { code: "028.5641", color: "Amarelo", kw: ["trava-língua", "trava-lingua", "trava línguas", "trava linguas"] },
+  { code: "028.5642", color: "Amarelo", kw: ["parlenda", "parlendas"] },
+  { code: "028.5645", color: "Branco", kw: ["cantiga de ninar", "rimas de ninar", "dormir", "sono"] },
+  { code: "028.5611", color: "Amarelo", kw: ["poema", "poemas", "poesia", "poesias", "rimas", "verso", "versos", "cantiga"] },
+  { code: "028.5121", color: "Laranja", kw: ["esopo", "fábula", "fábulas", "fabula", "fabulas", "cigarra e a formiga", "raposa e as uvas", "leão e o rato"] },
+  { code: "028.5122", color: "Laranja", kw: ["fábula moderna", "fábulas modernas"] },
+  { code: "028.5412", color: "Verde", kw: ["lenda indígena", "lendas indígenas", "lenda indigena", "saci", "curupira", "iara", "boitatá", "vitória-régia", "indígena", "indigena", "índio", "indio"] },
+  { code: "028.5411", color: "Roxo", kw: ["mitologia grega", "mitologia romana", "zeus", "atenas", "ulisses", "odisseia", "dédalo", "ícaro", "icaro", "medusa", "hercules", "hércules"] },
+  { code: "028.5414", color: "Verde", kw: ["lenda", "lendas", "mito", "mitos", "mula sem cabeça", "lobisomem"] },
+  { code: "028.542", color: "Verde", kw: ["folclore", "folclórico", "folclorico", "tradição", "tradicoes", "tradições", "costumes"] },
+  { code: "028.5161", color: "Roxo", kw: ["bruxa", "bruxas", "feiticeiro", "feitiçaria", "feitico", "feitiço", "mágica", "magia", "varinha"] },
+  { code: "028.5162", color: "Roxo", kw: ["reino encantado", "mundo mágico", "mundo magico", "reino mágico", "dragão", "dragões", "fada", "fadas", "unicórnio"] },
+  { code: "028.5164", color: "Roxo", kw: ["viagem no tempo", "máquina do tempo"] },
+  { code: "028.5141", color: "Roxo", kw: ["detetive", "investigação", "investigacao", "mistério", "misterio", "enigma", "pista", "pistas"] },
+  { code: "028.5151", color: "Preto", kw: ["terror", "assustador", "assustadores", "medo", "monstro", "monstros", "fantasma", "assombração", "assombracao"] },
+  { code: "028.5174", color: "Amarelo", kw: ["piada", "piadas", "pegadinha", "pegadinhas", "anedota", "anedotas"] },
+  { code: "028.5171", color: "Amarelo", kw: ["comédia", "comedia", "engraçado", "engracado", "humor", "risada", "palhaço", "palhaco"] },
+  { code: "028.5131", color: "Azul", kw: ["viagem", "viagens", "expedição", "expedicao", "explorando", "volta ao mundo", "ilha"] },
+  { code: "028.5132", color: "Azul", kw: ["tesouro", "tesouros", "mapa do tesouro", "caça ao tesouro"] },
+  { code: "028.5135", color: "Verde", kw: ["natureza", "floresta", "amazônia", "amazonia", "árvore", "arvore", "árvores", "rio", "rios", "mar", "oceano", "bicho", "bichos", "animal", "animais", "abelha", "tartaruga", "passarinho", "pássaro", "gato", "cachorro", "onça", "ararajuba"] },
+  { code: "028.513", color: "Azul", kw: ["aventura", "aventuras", "jornada", "desbravando"] },
+  { code: "028.5183", color: "Azul", kw: ["família", "familia", "mãe", "mae", "pai", "avô", "avo", "avó", "avo", "irmão", "irmao", "irmã", "irma"] },
+  { code: "028.5184", color: "Azul", kw: ["amigo", "amigos", "amiga", "amigas", "amizade"] },
+  { code: "028.5185", color: "Azul", kw: ["escola", "professora", "professor", "sala de aula", "lição de casa", "recreio"] },
+  { code: "028.5181", color: "Azul", kw: ["dia a dia", "cotidiano", "rotina", "vida diária", "vida diaria"] },
+  { code: "028.5511", color: "Branco", kw: ["sem palavras", "livro de imagem", "somente imagens"] },
+  { code: "028.5515", color: "Branco", kw: ["cores", "cor", "azul", "amarelo", "vermelho", "verde", "arco-íris", "arco-iris"] },
+  { code: "028.5512", color: "Branco", kw: ["abc", "alfabeto", "abecedário", "abecedario", "vogais", "consoantes", "números", "numeros", "contar"] },
+  { code: "028.5741", color: "Verde", kw: ["meio ambiente", "sustentabilidade", "reciclagem", "lixo", "água", "agua", "economizar água", "preservação", "clima"] },
+  { code: "028.5742", color: "Verde", kw: ["biodiversidade", "conservação", "extinção", "ecossistema", "ecossistemas"] },
+  { code: "028.5751", color: "Azul", kw: ["matemática", "matematica", "somar", "subtrair", "multiplicar", "dividir", "frações", "fracoes", "tabuada", "geometria"] },
+  { code: "028.5764", color: "Branco", kw: ["higiene", "escovar os dentes", "banho", "lavar as mãos", "saúde", "saude", "alimentação", "nutrição", "nutricao"] },
+  { code: "028.578", color: "Verde", kw: ["geografia", "mapa", "mapas", "países", "paises", "estados", "cidades", "relevo", "sertão", "sertao", "caatinga"] },
+  { code: "028.579", color: "Laranja", kw: ["história", "historia", "histórico", "historico", "antiguidade", "independência", "independencia", "república", "republica"] },
+  { code: "028.5721", color: "Azul", kw: ["língua portuguesa", "lingua portuguesa", "gramática", "gramatica", "ortografia", "leitura", "escrita", "alfabetização", "alfabetizacao"] },
+  { code: "028.538", color: "Roxo", kw: ["biografia", "biografias", "vida de", "história de vida", "quem foi"] },
+  { code: "028.5321", color: "Branco", kw: ["honestidade", "verdade", "mentira", "não fui eu", "nao fui eu", "integridade"] },
+  { code: "028.5313", color: "Branco", kw: ["bons modos", "respeito", "educação", "educacao", "com licença", "com licenca", "por favor", "obrigado", "responsabilidade"] },
+  { code: "028.5332", color: "Roxo", kw: ["inclusão", "inclusao", "deficiência", "deficiencia", "surdez", "libras", "braille", "cadeirante", "autismo"] },
+  { code: "028.5334", color: "Roxo", kw: ["negros", "negra", "afro-brasileiro", "afro-brasileira", "quilombo", "zumbi"] },
+  { code: "028.5861", color: "Amarelo", kw: ["trânsito", "transito", "semáforo", "semaforo", "pedestre", "ciclista"] },
+  { code: "028.5111", color: "Laranja", kw: ["clássico", "classico", "clássicos", "classicos", "cinderela", "chapeuzinho", "branca de neve", "pinóquio", "pinoquio"] },
+  { code: "028.5114", color: "Azul", kw: ["histórias curtas", "historias curtas", "contos curtos"] },
+  { code: "028.511", color: "Azul", kw: ["conto", "contos", "história", "historia", "histórias", "historias"] }
+];
+
+// Tabela Cutter-Sanborn calibrada com marcos de busca binária/prefixo
+const CUTTER_SANBORN_ENTRIES = [
+  ["A", 111], ["AB", 118], ["ABR", 162], ["AC", 167], ["AD", 191], ["AF", 256], ["AG", 259], ["AGU", 283],
+  ["AI", 289], ["AL", 316], ["ALB", 325], ["ALC", 346], ["ALE", 366], ["ALM", 444], ["ALV", 472],
+  ["AM", 481], ["AMA", 485], ["AMO", 523], ["AN", 531], ["AND", 543], ["ANG", 581], ["ANT", 627],
+  ["AP", 639], ["AQ", 656], ["AR", 658], ["ARA", 659], ["ARC", 668], ["ARI", 696], ["ARR", 773],
+  ["AS", 798], ["ASS", 844], ["AT", 861], ["AU", 887], ["AV", 945], ["AZ", 991],
+
+  ["B", 111], ["BA", 112], ["BAC", 116], ["BAL", 171], ["BAN", 212], ["BAR", 223], ["BARB", 238], ["BARR", 268],
+  ["BAS", 297], ["BAT", 328], ["BE", 365], ["BEL", 425], ["BEN", 456], ["BER", 482], ["BET", 562],
+  ["BI", 576], ["BL", 619], ["BO", 662], ["BON", 697], ["BOR", 726], ["BOT", 748],
+  ["BR", 794], ["BRA", 795], ["BRAG", 813], ["BRAN", 816], ["BRAS", 823], ["BRI", 849], ["BRO", 863], ["BRU", 886],
+  ["BU", 918], ["BUE", 928], ["BUR", 945],
+
+  ["C", 111], ["CA", 112], ["CAB", 113], ["CAC", 118], ["CAL", 141], ["CAM", 172], ["CAMP", 186], ["CAN", 212],
+  ["CAP", 236], ["CAR", 257], ["CARD", 268], ["CARL", 278], ["CARM", 287], ["CARN", 289], ["CARV", 331],
+  ["CAS", 334], ["CAST", 346], ["CAT", 357], ["CAV", 376],
+  ["CE", 387], ["CER", 411], ["CES", 421], ["CH", 426], ["CHA", 427], ["CHAG", 433], ["CHAV", 512],
+  ["CI", 565], ["CL", 589], ["CO", 612], ["COE", 672], ["COL", 683], ["CON", 743], ["COR", 787], ["CORR", 824], ["COST", 837],
+  ["CR", 882], ["CRI", 928], ["CRU", 955], ["CU", 961], ["CUN", 972],
+
+  ["D", 111], ["DA", 112], ["DAL", 136], ["DAM", 154], ["DAN", 167], ["DAR", 213], ["DAV", 247],
+  ["DE", 278], ["DEL", 331], ["DES", 441], ["DI", 536], ["DIA", 541], ["DIN", 583],
+  ["DO", 631], ["DOM", 666], ["DOR", 693], ["DOU", 726], ["DR", 756], ["DU", 812], ["DUA", 813], ["DUT", 975],
+
+  ["E", 111], ["EC", 171], ["ED", 211], ["EG", 281], ["EI", 341], ["EL", 371], ["EM", 531], ["EN", 561],
+  ["ER", 651], ["ES", 741], ["ESC", 745], ["ESP", 771], ["EST", 791], ["EV", 921],
+
+  ["F", 111], ["FA", 112], ["FAB", 118], ["FAC", 137], ["FAG", 151], ["FAL", 177], ["FAR", 219], ["FARI", 224],
+  ["FE", 288], ["FEI", 297], ["FEL", 311], ["FER", 345], ["FERN", 363], ["FERR", 383],
+  ["FI", 437], ["FIG", 471], ["FIL", 478], ["FL", 581], ["FLO", 628], ["FO", 649], ["FON", 673], ["FORT", 736],
+  ["FR", 797], ["FRA", 798], ["FRAN", 814], ["FRE", 862], ["FREI", 866], ["FRO", 922], ["FU", 949], ["FUR", 983],
+
+  ["G", 111], ["GA", 112], ["GAB", 118], ["GAL", 146], ["GAM", 184], ["GAR", 212], ["GARC", 216], ["GAS", 246],
+  ["GE", 297], ["GEN", 324], ["GER", 354], ["GI", 437], ["GIL", 463], ["GO", 573], ["GOD", 577], ["GOM", 633], ["GON", 635], ["GONC", 639],
+  ["GR", 732], ["GRA", 733], ["GRE", 787], ["GU", 896], ["GUE", 924], ["GUI", 943], ["GUS", 982],
+
+  ["H", 111], ["HA", 112], ["HAL", 157], ["HAM", 198], ["HAR", 251], ["HE", 396], ["HEN", 493], ["HER", 531],
+  ["HI", 623], ["HO", 678], ["HOL", 722], ["HOR", 811], ["HU", 874], ["HUM", 918],
+
+  ["I", 111], ["IB", 121], ["IG", 241], ["IL", 271], ["IM", 311], ["IN", 351], ["INE", 411], ["IR", 651], ["IS", 731], ["IT", 881],
+
+  ["J", 111], ["JA", 112], ["JAC", 151], ["JAI", 251], ["JAR", 371], ["JE", 471], ["JES", 581],
+  ["JO", 621], ["JOA", 622], ["JOR", 821], ["JOS", 831], ["JU", 911], ["JUN", 951],
+
+  ["K", 111], ["KA", 112], ["KE", 241], ["KI", 461], ["KL", 631], ["KN", 671], ["KO", 751], ["KR", 891], ["KU", 951],
+
+  ["L", 111], ["LA", 112], ["LAC", 129], ["LAG", 172], ["LAM", 213], ["LAN", 243], ["LAR", 318], ["LAU", 366],
+  ["LE", 433], ["LEA", 434], ["LEI", 525], ["LEM", 544], ["LEO", 579], ["LES", 622],
+  ["LI", 693], ["LIM", 732], ["LIN", 735], ["LIS", 769], ["LO", 795], ["LOB", 796], ["LOP", 864], ["LOR", 868],
+  ["LU", 925], ["LUC", 931], ["LUI", 953], ["LUZ", 979],
+
+  ["M", 111], ["MA", 112], ["MAC", 113], ["MACH", 149], ["MAD", 178], ["MAG", 188], ["MAI", 217], ["MAL", 236],
+  ["MAN", 266], ["MAR", 298], ["MARC", 313], ["MARI", 332], ["MARQ", 357], ["MART", 378], ["MAS", 394], ["MAT", 425], ["MAU", 447],
+  ["ME", 479], ["MED", 488], ["MEI", 499], ["MEL", 517], ["MEN", 534], ["MEND", 538], ["MENE", 543], ["MES", 578],
+  ["MI", 617], ["MIG", 634], ["MIL", 637], ["MIR", 671], ["MO", 687], ["MON", 734], ["MONT", 772], ["MOR", 827], ["MORE", 835], ["MOU", 924],
+  ["MU", 951], ["MUN", 963], ["MUR", 971],
+
+  ["N", 111], ["NA", 112], ["NAS", 241], ["NAV", 317], ["NE", 338], ["NEG", 384], ["NER", 443], ["NEV", 511],
+  ["NI", 577], ["NO", 739], ["NOB", 744], ["NOG", 774], ["NOR", 822], ["NOV", 935], ["NU", 962], ["NUN", 972],
+
+  ["O", 111], ["OB", 121], ["OC", 151], ["OD", 221], ["OL", 421], ["OLI", 482], ["OM", 541], ["ON", 581],
+  ["OR", 631], ["ORT", 771], ["OS", 811], ["OT", 871], ["OU", 931],
+
+  ["P", 111], ["PA", 112], ["PAC", 115], ["PAD", 123], ["PAI", 142], ["PAL", 153], ["PAN", 187], ["PAR", 221],
+  ["PAS", 277], ["PAT", 294], ["PAU", 323], ["PE", 366], ["PED", 371], ["PEI", 377], ["PEL", 381], ["PEN", 397],
+  ["PER", 426], ["PERE", 436], ["PES", 472], ["PI", 579], ["PIM", 644], ["PIN", 645], ["PINT", 659], ["PIR", 667],
+  ["PL", 696], ["PO", 739], ["PON", 791], ["POR", 832], ["PR", 895], ["PRA", 896], ["PRE", 922], ["PRO", 962], ["PU", 976],
+
+  ["Q", 111], ["QU", 121], ["QUA", 131], ["QUE", 311], ["QUI", 611],
+
+  ["R", 111], ["RA", 112], ["RAB", 114], ["RAM", 165], ["RAN", 185], ["RAP", 216], ["RE", 281], ["REB", 289],
+  ["REG", 333], ["REI", 347], ["RES", 429], ["RI", 481], ["RIB", 484], ["RIC", 488], ["RIO", 585], ["RO", 628],
+  ["ROB", 629], ["ROC", 669], ["ROD", 685], ["RODR", 696], ["ROL", 744], ["ROM", 756], ["ROS", 788],
+  ["RU", 887], ["RUI", 934], ["RUS", 949],
+
+  ["S", 111], ["SA", 112], ["SAB", 113], ["SAC", 119], ["SAL", 159], ["SAM", 187], ["SAN", 194], ["SANT", 231],
+  ["SAR", 243], ["SC", 279], ["SCH", 318], ["SE", 438], ["SEG", 454], ["SER", 481], ["SEV", 497],
+  ["SI", 561], ["SIL", 581], ["SILV", 586], ["SIM", 588], ["SO", 676], ["SOA", 676], ["SOB", 677], ["SOD", 679],
+  ["SOL", 684], ["SOU", 719], ["SOUZ", 729], ["SP", 731], ["ST", 775], ["SU", 939],
+
+  ["T", 111], ["TA", 112], ["TAB", 113], ["TAL", 137], ["TAM", 153], ["TAR", 176], ["TAV", 231],
+  ["TE", 253], ["TEI", 262], ["TEL", 267], ["TER", 315], ["TH", 355], ["TI", 551], ["TO", 627], ["TOL", 647], ["TOR", 676],
+  ["TR", 758], ["TRA", 759], ["TRI", 819], ["TU", 883],
+
+  ["U", 111], ["UL", 361], ["UM", 481], ["UN", 541], ["UR", 721], ["US", 841],
+
+  ["V", 111], ["VA", 112], ["VAL", 135], ["VAN", 217], ["VAR", 287], ["VAS", 328], ["VAZ", 393],
+  ["VE", 394], ["VEL", 432], ["VEN", 447], ["VER", 471], ["VI", 598], ["VIA", 599], ["VIC", 629], ["VID", 648], ["VIE", 656], ["VIL", 695],
+  ["VO", 872],
+
+  ["W", 111], ["WA", 112], ["WAL", 151], ["WAR", 251], ["WE", 361], ["WEI", 415], ["WH", 551], ["WI", 631], ["WO", 837],
+
+  ["X", 111], ["XA", 112], ["XAV", 311], ["XI", 611],
+
+  ["Y", 111], ["YA", 112], ["YE", 371], ["YO", 541],
+
+  ["Z", 111], ["ZA", 112], ["ZAN", 271], ["ZE", 411], ["ZI", 641], ["ZO", 821], ["ZU", 911]
+];
+
+let records = [];
+let colorRules = [];
+let manualClassificationOverride = false;
+let manualColorOverride = false;
+let manualCutterOverride = false;
+
+function normalizeText(str) {
+  return (str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function loadColorRules() {
+  try {
+    const raw = localStorage.getItem(COLOR_RULES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        colorRules = parsed;
+        return;
+      }
+    }
+  } catch (e) {}
+  colorRules = DEFAULT_COLOR_RULES.map(r => ({ ...r }));
+}
+
+function saveColorRules() {
+  try {
+    localStorage.setItem(COLOR_RULES_KEY, JSON.stringify(colorRules));
+  } catch (e) {}
+}
+
+function resolveColorForCdiju(cdijuCode, fallbackColor) {
+  if (!cdijuCode) return fallbackColor || "Azul";
+  let bestRule = null;
+  for (const r of colorRules) {
+    if (cdijuCode.startsWith(r.prefix)) {
+      if (!bestRule || r.prefix.length > bestRule.prefix.length) {
+        bestRule = r;
+      }
+    }
+  }
+  return bestRule ? bestRule.color : (fallbackColor || "Azul");
+}
+
+function renderColorRulesList() {
+  const container = document.getElementById("colorRulesList");
+  const sorted = [...colorRules].sort((a, b) => a.prefix.localeCompare(b.prefix));
+  if (sorted.length === 0) {
+    container.innerHTML = `<div class="hint">Nenhuma regra configurada.</div>`;
+    return;
+  }
+  container.innerHTML = sorted.map(r => `
+    <div class="color-rule-item">
+      <span>
+        <span class="color-dot" style="background:${COLOR_HEX[r.color] || '#cbd5e1'}"></span>
+        <strong>${escapeHtml(r.prefix)}*</strong> → ${escapeHtml(r.color)}
+      </span>
+      <button type="button" class="btn-danger" style="padding:2px 7px; font-size:0.74rem;" onclick="removeColorRule('${escapeHtml(r.prefix)}')">Remover</button>
+    </div>
+  `).join("");
+}
+
+function toggleColorConfigPanel() {
+  const panel = document.getElementById("colorConfigPanel");
+  const isHidden = panel.style.display === "none";
+  panel.style.display = isHidden ? "block" : "none";
+  if (isHidden) {
+    const currentCode = document.getElementById("cdijuSelect").value;
+    const currentColor = document.getElementById("corSelect").value;
+    if (currentCode) document.getElementById("cfgPrefixInput").value = currentCode;
+    if (currentColor) document.getElementById("cfgColorSelect").value = currentColor;
+    renderColorRulesList();
+  }
+}
+
+function saveColorAlignmentForCurrentCode() {
+  const code = document.getElementById("cdijuSelect").value;
+  const color = document.getElementById("corSelect").value;
+  if (!code) return;
+  upsertColorRule(code, color);
+  showToast(`Cor "${color}" alinhada ao código ${code}.`);
+}
+
+function addCustomColorRule() {
+  const prefix = document.getElementById("cfgPrefixInput").value.trim();
+  const color = document.getElementById("cfgColorSelect").value;
+  if (!prefix) {
+    showToast("Informe o código ou prefixo CDIJU (ex.: 028.574).");
+    return;
+  }
+  upsertColorRule(prefix, color);
+  const currentCode = document.getElementById("cdijuSelect").value;
+  if (currentCode && currentCode.startsWith(prefix)) {
+    document.getElementById("corSelect").value = color;
+    manualColorOverride = false;
+    updateComputedPreview();
+  }
+  showToast(`Regra salva: ${prefix}* → ${color}`);
+}
+
+function upsertColorRule(prefix, color) {
+  const idx = colorRules.findIndex(r => r.prefix === prefix);
+  if (idx >= 0) {
+    colorRules[idx].color = color;
+  } else {
+    colorRules.push({ prefix, color });
+  }
+  saveColorRules();
+  renderColorRulesList();
+}
+
+function removeColorRule(prefix) {
+  colorRules = colorRules.filter(r => r.prefix !== prefix);
+  saveColorRules();
+  renderColorRulesList();
+  showToast(`Regra para ${prefix} removida.`);
+}
+
+function resetColorRules() {
+  colorRules = DEFAULT_COLOR_RULES.map(r => ({ ...r }));
+  saveColorRules();
+  renderColorRulesList();
+  const currentCode = document.getElementById("cdijuSelect").value;
+  document.getElementById("corSelect").value = resolveColorForCdiju(currentCode, "Azul");
+  updateComputedPreview();
+  showToast("Alinhamento de cores restaurado ao padrão.");
+}
+
+function applyColorRulesToExistingRecords() {
+  if (records.length === 0) {
+    showToast("Não há registros na tabela para atualizar.");
+    return;
+  }
+  let updated = 0;
+  for (const r of records) {
+    const code = r._cdiju || r["082$2"] || "";
+    const newColor = resolveColorForCdiju(code, r._cor || "Azul");
+    if (newColor !== r._cor) {
+      r._cor = newColor;
+      r["090$b"] = `${code} - ${newColor}${r._cutter ? " " + r._cutter : ""}`;
+      updated++;
+    }
+  }
+  persistRecords();
+  renderTable();
+  showToast(`${updated} ${updated === 1 ? "registro atualizado" : "registros atualizados"} na planilha.`);
+}
+
+// Extrai inicial significativa do título (ignora pontuação e artigos iniciais)
+function cleanTitleForInitial(title) {
+  if (!title) return "";
+  let s = title.trim();
+  s = s.replace(/^["'“”‘’«»(\[\s.…-]+/g, "").trim();
+  if (!s) return "";
+
+  const words = s.split(/\s+/);
+  let idx = 0;
+  while (idx < words.length - 1) {
+    const wClean = normalizeText(words[idx]).replace(/[^a-z0-9]/g, "");
+    if (ARTICLES_PT.has(wClean)) {
+      idx++;
+    } else {
+      break;
+    }
+  }
+
+  const targetWord = words[idx] || words[0];
+  const m = targetWord.match(/[A-Za-zÀ-ÿ0-9]/);
+  if (!m) return "";
+  return normalizeText(m[0]).charAt(0);
+}
+
+// Extrai o sobrenome de entrada conforme regras catalográficas brasileiras (AACR2/RDA)
+function extractLastSurname(author) {
+  if (!author) return "";
+  let s = author.trim();
+  // Se houver múltiplos autores separados por ; ou / pega o primeiro
+  s = s.split(/[;/]/)[0].trim();
+  s = s.replace(/\([^)]*\)/g, "").trim();
+  s = s.replace(/[.,]+$/g, "").trim();
+  if (!s) return "";
+
+  // Caso já venha invertido: "Machado, Ana Maria" ou "Silva Neto, João"
+  if (s.includes(",")) {
+    const beforeComma = s.split(",")[0].trim();
+    const tokens = beforeComma.split(/\s+/).filter(Boolean);
+    // Remove partículas iniciais se houver ("de Assis" -> "Assis")
+    while (tokens.length > 1 && SURNAME_PARTICLES.has(normalizeText(tokens[0]).replace(/[^a-z]/g, ""))) {
+      tokens.shift();
+    }
+    return tokens[0] || beforeComma;
+  }
+
+  const parts = s.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0];
+
+  let lastIdx = parts.length - 1;
+  const lastClean = normalizeText(parts[lastIdx]).replace(/[^a-z]/g, "");
+  // Grau de parentesco (Filho, Neto, Júnior, Sobrinho) acompanha o sobrenome anterior
+  if (SURNAME_SUFFIXES.has(lastClean) && lastIdx >= 1) {
+    lastIdx -= 1;
+  }
+
+  let surname = parts[lastIdx];
+  // Ignora partículas como "da", "de", "dos" caso tenham sobrado
+  while (lastIdx > 0 && SURNAME_PARTICLES.has(normalizeText(surname).replace(/[^a-z]/g, ""))) {
+    lastIdx -= 1;
+    surname = parts[lastIdx];
+  }
+  return surname;
+}
+
+// Interpolação calibrada na tabela Cutter-Sanborn
+function computeCutterBase(surname) {
+  if (!surname) return "";
+  const norm = normalizeText(surname).replace(/[^a-z]/g, "").toUpperCase();
+  if (!norm) return "";
+
+  const firstLetter = norm[0];
+  const entries = CUTTER_SANBORN_ENTRIES.filter(e => e[0][0] === firstLetter);
+  if (entries.length === 0) return `${firstLetter}111`;
+
+  // Localiza o intervalo [entries[i], entries[i+1]] em que norm se encaixa alfabeticamente
+  let lowerIdx = 0;
+  for (let i = 0; i < entries.length; i++) {
+    if (entries[i][0] <= norm) {
+      lowerIdx = i;
+    } else {
+      break;
+    }
+  }
+
+  const [lowKey, lowNum] = entries[lowerIdx];
+  if (lowKey === norm) {
+    return `${firstLetter}${lowNum}`;
+  }
+
+  // Se houver entrada seguinte na mesma letra, interpola proporcionalmente entre lowNum e highNum
+  if (lowerIdx + 1 < entries.length) {
+    const [highKey, highNum] = entries[lowerIdx + 1];
+    const span = highNum - lowNum;
+    if (span > 1) {
+      const rank = alphaFractionBetween(lowKey, highKey, norm);
+      const interpolated = Math.round(lowNum + rank * (span - 1));
+      return `${firstLetter}${Math.max(lowNum, Math.min(highNum - 1, interpolated))}`;
+    }
+  }
+
+  // Caso após o último marco da letra, soma incremento suave baseado nos caracteres seguintes
+  const tail = norm.slice(lowKey.length);
+  let tailScore = 0;
+  if (tail.length > 0) {
+    tailScore = Math.floor(((tail.charCodeAt(0) - 65) / 26) * (995 - lowNum));
+  }
+  const finalNum = Math.min(998, Math.max(lowNum, lowNum + tailScore));
+  return `${firstLetter}${finalNum}`;
+}
+
+function alphaFractionBetween(a, b, target) {
+  const maxLen = Math.max(a.length, b.length, target.length) + 1;
+  const toVal = (str) => {
+    let v = 0;
+    for (let i = 0; i < maxLen; i++) {
+      const code = i < str.length ? (str.charCodeAt(i) - 64) : 0;
+      v = v * 27 + Math.max(0, Math.min(26, code));
+    }
+    return v;
+  };
+  const va = toVal(a);
+  const vb = toVal(b);
+  const vt = toVal(target);
+  if (vb <= va) return 0;
+  return Math.max(0, Math.min(1, (vt - va) / (vb - va)));
+}
+
+function buildCutterSuggestion(author, title) {
+  const surname = extractLastSurname(author);
+  const base = computeCutterBase(surname);
+  const titleLetter = cleanTitleForInitial(title);
+  if (!base && !titleLetter) return "";
+  if (!base) return titleLetter;
+  return `${base}${titleLetter}`;
+}
+
+function classifyByTitleAndSubjects(title, s1, s2, s3) {
+  const tNorm = normalizeText(title);
+  const subNorm = normalizeText([s1, s2, s3].filter(Boolean).join(" "));
+
+  for (const rule of TITLE_RULES) {
+    for (const kw of rule.kw) {
+      const kwNorm = normalizeText(kw);
+      if (kwNorm && tNorm.includes(kwNorm)) {
+        return {
+          code: rule.code,
+          color: resolveColorForCdiju(rule.code, rule.color),
+          reason: `Título ("${kw}")`
+        };
+      }
+    }
+  }
+
+  for (const rule of TITLE_RULES) {
+    for (const kw of rule.kw) {
+      const kwNorm = normalizeText(kw);
+      if (kwNorm && subNorm.includes(kwNorm)) {
+        return {
+          code: rule.code,
+          color: resolveColorForCdiju(rule.code, rule.color),
+          reason: `Assunto ("${kw}")`
+        };
+      }
+    }
+  }
+
+  return {
+    code: "028.5114",
+    color: resolveColorForCdiju("028.5114", "Azul"),
+    reason: "Padrão Infanto-Juvenil (028.5114)"
+  };
+}
+
+function populateCDIJUSelect() {
+  const select = document.getElementById("cdijuSelect");
+  select.innerHTML = "";
+  for (const item of CDIJU_DATA) {
+    const opt = document.createElement("option");
+    opt.value = item.code;
+    opt.textContent = `${item.code} — ${item.desc || "(Sem descrição)"}`;
+    select.appendChild(opt);
+  }
+}
+
+function renderTitleSuggestions(title, s1, s2, s3, activeCode) {
+  const container = document.getElementById("titleSuggestions");
+  const tNorm = normalizeText(title);
+  const subNorm = normalizeText([s1, s2, s3].filter(Boolean).join(" "));
+  const query = `${tNorm} ${subNorm}`.trim();
+
+  if (!query) {
+    container.innerHTML = "";
+    return;
+  }
+
+  const words = query.split(/[^a-z0-9]+/).filter(w => w.length >= 3);
+  const scored = [];
+
+  for (const item of CDIJU_DATA) {
+    if (!item.desc) continue;
+    const dNorm = normalizeText(item.desc);
+    let score = 0;
+    for (const w of words) {
+      if (dNorm.includes(w)) score += 2;
+    }
+    if (item.code === activeCode) score += 1;
+    if (score > 0) {
+      scored.push({ item, score });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored.slice(0, 4);
+
+  container.innerHTML = top.map(({ item }) => `
+    <span class="chip ${item.code === activeCode ? "active" : ""}" onclick="selectSuggestedCode('${item.code}')" title="${item.code} - ${item.desc}">
+      ${item.code} (${item.desc.slice(0, 22)}${item.desc.length > 22 ? "…" : ""})
+    </span>
+  `).join("");
+}
+
+function selectSuggestedCode(code) {
+  manualClassificationOverride = true;
+  document.getElementById("cdijuSelect").value = code;
+  if (!manualColorOverride) {
+    document.getElementById("corSelect").value = resolveColorForCdiju(code, document.getElementById("corSelect").value);
+  }
+  document.getElementById("matchModeBadge").textContent = "Selecionado Manualmente";
+  updateComputedPreview();
+}
+
+function onInputChanged() {
+  const title = document.getElementById("titulo").value;
+  const author = document.getElementById("autor").value;
+  const s1 = document.getElementById("assunto1").value;
+  const s2 = document.getElementById("assunto2").value;
+  const s3 = document.getElementById("assunto3").value;
+
+  const letter = cleanTitleForInitial(title);
+  document.getElementById("titleLetterHint").textContent =
+    `Inicial p/ Cutter (ignorando artigo inicial): ${letter ? letter.toUpperCase() + ' → "' + letter + '"' : "—"}`;
+
+  const surname = extractLastSurname(author);
+  document.getElementById("authorSurnameHint").textContent =
+    `Sobrenome p/ Cutter: ${surname || "—"}`;
+
+  if (!manualClassificationOverride) {
+    const cls = classifyByTitleAndSubjects(title, s1, s2, s3);
+    document.getElementById("cdijuSelect").value = cls.code;
+    if (!manualColorOverride) {
+      document.getElementById("corSelect").value = cls.color;
+    }
+    document.getElementById("matchModeBadge").textContent = `Auto: ${cls.reason}`;
+  }
+
+  if (!manualCutterOverride) {
+    document.getElementById("cutterInput").value = buildCutterSuggestion(author, title);
+    document.getElementById("cutterStatusHint").textContent =
+      "Cálculo calibrado pela tabela Cutter-Sanborn (sobrenome + inicial do título sem artigo). Você pode editar livremente.";
+  } else {
+    document.getElementById("cutterStatusHint").textContent =
+      "Cutter fixado manualmente (não será sobrescrito ao digitar). Clique em ↻ para recalcular.";
+  }
+
+  updateComputedPreview();
+}
+
+function recalcCutter(showToastFlag) {
+  const title = document.getElementById("titulo").value;
+  const author = document.getElementById("autor").value;
+  const cutter = buildCutterSuggestion(author, title);
+  document.getElementById("cutterInput").value = cutter;
+  manualCutterOverride = false;
+  document.getElementById("cutterStatusHint").textContent =
+    "Cutter recalculado pela tabela Cutter-Sanborn.";
+  updateComputedPreview();
+  if (showToastFlag) {
+    showToast(`Cutter recalculado: ${cutter || "—"}`);
+  }
+}
+
+function onCdijuChanged() {
+  manualClassificationOverride = true;
+  const code = document.getElementById("cdijuSelect").value;
+  if (!manualColorOverride) {
+    document.getElementById("corSelect").value = resolveColorForCdiju(code, document.getElementById("corSelect").value);
+  }
+  document.getElementById("matchModeBadge").textContent = "Ajuste Manual";
+  updateComputedPreview();
+}
+
+function onManualColorChange() {
+  manualColorOverride = true;
+  updateComputedPreview();
+}
+
+function onManualCutterInput() {
+  manualCutterOverride = true;
+  document.getElementById("cutterStatusHint").textContent =
+    "Cutter fixado manualmente (não será sobrescrito ao digitar).";
+  updateComputedPreview();
+}
+
+function getCDIJUDescription(code) {
+  const found = CDIJU_DATA.find(x => x.code === code);
+  return found ? found.desc : "";
+}
+
+function formatAuthorInverted(author) {
+  if (!author) return "";
+  const s = author.trim();
+  if (s.includes(",")) return s;
+  const parts = s.split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) return s;
+  const surname = extractLastSurname(s);
+  const idx = parts.lastIndexOf(surname);
+  if (idx > 0) {
+    const rest = parts.filter((_, i) => i !== idx).join(" ");
+    return `${surname}, ${rest}`;
+  }
+  return s;
+}
+
+function generateMarc21String({ cdiju, cor, cutter, author, title, ano, s1, s2, s3 }) {
+  const fmt = document.getElementById("marcFormatSelect").value;
+  const d = fmt === "pipe" ? "|" : "$";
+
+  const lines = [];
+  lines.push(`000 00000nam a2200000 a 4500`);
+  lines.push(`008 261216s${(ano && /^\d{4}$/.test(ano)) ? ano : "2026"}    bl     j      000 1 por d`);
+  if (cdiju) {
+    lines.push(`082 04 ${d}a${cdiju} ${d}2CDIJU v.6`);
+  }
+  const callNumber = `${cdiju} - ${cor}${cutter ? " " + cutter : ""}`;
+  lines.push(`090 ## ${d}a${cdiju} ${d}b${callNumber}`);
+  if (author) {
+    lines.push(`100 1# ${d}a${formatAuthorInverted(author)}.`);
+  }
+  if (title) {
+    const firstWord = normalizeText(title.trim().split(/\s+/)[0] || "").replace(/[^a-z]/g, "");
+    const ind2 = ARTICLES_PT.has(firstWord) ? (title.trim().split(/\s+/)[0].length + 1) : 0;
+    lines.push(`245 ${author ? "1" : "0"}${Math.min(9, ind2)} ${d}a${title}.`);
+  }
+  if (ano) {
+    lines.push(`260 ## ${d}c${ano}.`);
+  }
+  for (const subj of [s1, s2, s3]) {
+    if (subj) {
+      lines.push(`650 #4 ${d}a${subj}.`);
+    }
+  }
+  return lines.join("\n");
+}
+
+function copyMarc21() {
+  const text = document.getElementById("marc21Output").value;
+  if (!text.trim()) {
+    showToast("Não há código MARC 21 gerado para copiar.");
+    return;
+  }
+  navigator.clipboard.writeText(text).then(() => {
+    showToast("Código MARC 21 copiado para a área de transferência!");
+  }).catch(() => {
+    const el = document.getElementById("marc21Output");
+    el.select();
+    document.execCommand("copy");
+    showToast("Código MARC 21 selecionado e copiado!");
+  });
+}
+
+function updateComputedPreview() {
+  const title = document.getElementById("titulo").value.trim();
+  const author = document.getElementById("autor").value.trim();
+  const ano = document.getElementById("ano").value.trim();
+  const s1 = document.getElementById("assunto1").value.trim();
+  const s2 = document.getElementById("assunto2").value.trim();
+  const s3 = document.getElementById("assunto3").value.trim();
+  const cdiju = document.getElementById("cdijuSelect").value;
+  const cor = document.getElementById("corSelect").value;
+  const cutter = document.getElementById("cutterInput").value.trim();
+
+  const desc = getCDIJUDescription(cdiju);
+  document.getElementById("cdijuDescBadge").textContent = desc ? `${cdiju} • ${desc}` : cdiju;
+
+  const loc090b = `${cdiju} - ${cor}${cutter ? " " + cutter : ""}`;
+  document.getElementById("out_082_2").textContent = cdiju || "—";
+  document.getElementById("out_090_b_text").textContent = loc090b;
+  document.getElementById("outColorDot").style.backgroundColor = COLOR_HEX[cor] || "#cbd5e1";
+  document.getElementById("out_100_a").textContent = author || "—";
+  document.getElementById("out_245_a").textContent = title || "—";
+  document.getElementById("out_260_c").textContent = ano || "—";
+
+  const assuntos = [s1, s2, s3].filter(Boolean);
+  document.getElementById("out_650_all").textContent = assuntos.length ? assuntos.join(" | ") : "—";
+
+  document.getElementById("marc21Output").value = generateMarc21String({
+    cdiju, cor, cutter, author, title, ano, s1, s2, s3
+  });
+
+  renderTitleSuggestions(title, s1, s2, s3, cdiju);
+}
+
+function handleSaveRecord(event) {
+  event.preventDefault();
+  const title = document.getElementById("titulo").value.trim();
+  const author = document.getElementById("autor").value.trim();
+  const ano = document.getElementById("ano").value.trim();
+  const s1 = document.getElementById("assunto1").value.trim();
+  const s2 = document.getElementById("assunto2").value.trim();
+  const s3 = document.getElementById("assunto3").value.trim();
+  const cdiju = document.getElementById("cdijuSelect").value;
+  const cor = document.getElementById("corSelect").value;
+  let cutter = document.getElementById("cutterInput").value.trim();
+
+  if (!cutter) {
+    cutter = buildCutterSuggestion(author, title);
+  }
+
+  const editIdx = parseInt(document.getElementById("editIndex").value, 10);
+
+  const rec = {
+    "082$2": cdiju,
+    "090$b": `${cdiju} - ${cor}${cutter ? " " + cutter : ""}`,
+    "100$a": author,
+    "245$a": title,
+    "260$c": ano,
+    "650$a_1": s1,
+    "650$a_2": s2,
+    "650$a_3": s3,
+    "_cdiju": cdiju,
+    "_cor": cor,
+    "_cutter": cutter
+  };
+
+  if (editIdx >= 0 && editIdx < records.length) {
+    records[editIdx] = rec;
+    showToast("Registro atualizado na planilha.");
+  } else {
+    records.push(rec);
+    showToast("Registro adicionado à planilha.");
+  }
+
+  persistRecords();
+  renderTable();
+  resetForm();
+}
+
+function editRecord(index) {
+  const rec = records[index];
+  if (!rec) return;
+
+  manualClassificationOverride = true;
+  manualColorOverride = true;
+  manualCutterOverride = true;
+
+  document.getElementById("editIndex").value = index;
+  document.getElementById("titulo").value = rec["245$a"] || "";
+  document.getElementById("autor").value = rec["100$a"] || "";
+  document.getElementById("ano").value = rec["260$c"] || "";
+  document.getElementById("assunto1").value = rec["650$a_1"] || "";
+  document.getElementById("assunto2").value = rec["650$a_2"] || "";
+  document.getElementById("assunto3").value = rec["650$a_3"] || "";
+  document.getElementById("cdijuSelect").value = rec._cdiju || rec["082$2"] || "028.5114";
+  document.getElementById("corSelect").value = rec._cor || "Azul";
+  document.getElementById("cutterInput").value = rec._cutter || "";
+
+  document.getElementById("editBadge").style.display = "inline-block";
+  document.getElementById("saveBtn").textContent = "✔ Salvar Alterações";
+  document.getElementById("matchModeBadge").textContent = "Editando Registro";
+
+  onInputChanged();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function deleteRecord(index) {
+  records.splice(index, 1);
+  persistRecords();
+  renderTable();
+  showToast("Registro removido.");
+}
+
+function resetForm() {
+  document.getElementById("catalogForm").reset();
+  document.getElementById("editIndex").value = "-1";
+  document.getElementById("editBadge").style.display = "none";
+  document.getElementById("saveBtn").textContent = "💾 Adicionar à Planilha";
+  document.getElementById("matchModeBadge").textContent = "Auto pelo Título";
+  manualClassificationOverride = false;
+  manualColorOverride = false;
+  manualCutterOverride = false;
+  document.getElementById("titleLetterHint").textContent = "Inicial p/ Cutter (ignorando artigo inicial): —";
+  document.getElementById("authorSurnameHint").textContent = "Sobrenome p/ Cutter: —";
+  document.getElementById("cutterStatusHint").textContent =
+    "Cálculo calibrado pela tabela Cutter-Sanborn (sobrenome + inicial do título sem artigo). Você pode editar livremente.";
+  updateComputedPreview();
+}
+
+function renderTable() {
+  const tbody = document.getElementById("catalogTableBody");
+  const query = normalizeText(document.getElementById("tableSearch").value);
+
+  const filtered = records
+    .map((rec, idx) => ({ rec, idx }))
+    .filter(({ rec }) => {
+      if (!query) return true;
+      const hay = normalizeText([
+        rec["082$2"], rec["090$b"], rec["100$a"], rec["245$a"],
+        rec["260$c"], rec["650$a_1"], rec["650$a_2"], rec["650$a_3"]
+      ].join(" "));
+      return hay.includes(query);
+    });
+
+  document.getElementById("recordCountBadge").textContent =
+    `${records.length} ${records.length === 1 ? "registro" : "registros"}`;
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="10" style="text-align:center; color:#64748b; padding:26px;">
+          ${records.length === 0
+            ? "Nenhum registro catalogado ainda. Preencha os campos destacados à esquerda ou clique em <strong>+ Carregar Exemplos</strong>."
+            : "Nenhum registro corresponde ao filtro de busca."}
+        </td>
+      </tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(({ rec, idx }) => `
+    <tr>
+      <td>${idx + 1}</td>
+      <td><strong>${escapeHtml(rec["082$2"] || rec._cdiju || "")}</strong></td>
+      <td><strong>${escapeHtml(rec["090$b"])}</strong></td>
+      <td>${escapeHtml(rec["100$a"])}</td>
+      <td>${escapeHtml(rec["245$a"])}</td>
+      <td>${escapeHtml(rec["260$c"])}</td>
+      <td>${escapeHtml(rec["650$a_1"])}</td>
+      <td>${escapeHtml(rec["650$a_2"])}</td>
+      <td>${escapeHtml(rec["650$a_3"])}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn-secondary btn-sm" onclick="editRecord(${idx})">Editar</button>
+        <button class="btn-danger" onclick="deleteRecord(${idx})">Excluir</button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+function escapeHtml(str) {
+  return (str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function getHeaders() {
+  return ["082$2", "090$b", "100$a", "245$a", "260$c", "650$a", "650$a", "650$a"];
+}
+
+function getRowsAsArrays() {
+  return records.map(r => [
+    r["082$2"] || r._cdiju || "",
+    r["090$b"] || "",
+    r["100$a"] || "",
+    r["245$a"] || "",
+    r["260$c"] || "",
+    r["650$a_1"] || "",
+    r["650$a_2"] || "",
+    r["650$a_3"] || ""
+  ]);
+}
+
+function exportCSV() {
+  if (records.length === 0) {
+    showToast("Não há registros para exportar.");
+    return;
+  }
+  const sep = ";";
+  const lines = [getHeaders().join(sep)];
+  for (const row of getRowsAsArrays()) {
+    const escaped = row.map(val => `"${String(val || "").replace(/"/g, '""')}"`);
+    lines.push(escaped.join(sep));
+  }
+  const bom = "\uFEFF";
+  const blob = new Blob([bom + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "catalogacao_cdiju_biblivre.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Arquivo CSV exportado com sucesso.");
+}
+
+function copyTSV() {
+  if (records.length === 0) {
+    showToast("Não há registros para copiar.");
+    return;
+  }
+  const lines = [getHeaders().join("\t")];
+  for (const row of getRowsAsArrays()) {
+    lines.push(row.map(v => String(v || "").replace(/\t/g, " ")).join("\t"));
+  }
+  navigator.clipboard.writeText(lines.join("\n")).then(() => {
+    showToast("Tabela copiada! Cole diretamente (Ctrl+V) no Excel.");
+  }).catch(() => {
+    showToast("Não foi possível acessar a área de transferência.");
+  });
+}
+
+function loadSampleData() {
+  const samples = [
+    { titulo: "A vida no caminho das águas", autor: "INEC", ano: "2026", s1: "Meio Ambiente", s2: "Sustentabilidade", s3: "Água" },
+    { titulo: "O mistério do relógio antigo", autor: "Beatriz Monteiro", ano: "2023", s1: "Mistério", s2: "Investigação", s3: "" },
+    { titulo: "As fábulas de Esopo ilustradas", autor: "Esopo", ano: "2021", s1: "Fábulas", s2: "Animais", s3: "Moral" },
+    { titulo: "Poemas que brincam de rimar", autor: "Roseana Murray", ano: "2022", s1: "Poesia", s2: "Rimas", s3: "Humor" }
+  ];
+
+  for (const s of samples) {
+    const cls = classifyByTitleAndSubjects(s.titulo, s.s1, s.s2, s.s3);
+    const cutter = buildCutterSuggestion(s.autor, s.titulo);
+    records.push({
+      "082$2": cls.code,
+      "090$b": `${cls.code} - ${cls.color} ${cutter}`,
+      "100$a": s.autor,
+      "245$a": s.titulo,
+      "260$c": s.ano,
+      "650$a_1": s.s1,
+      "650$a_2": s.s2,
+      "650$a_3": s.s3,
+      "_cdiju": cls.code,
+      "_cor": cls.color,
+      "_cutter": cutter
+    });
+  }
+
+  persistRecords();
+  renderTable();
+  showToast("4 registros de exemplo adicionados.");
+}
+
+function clearAllRecords() {
+  if (records.length === 0) return;
+  records = [];
+  persistRecords();
+  renderTable();
+  showToast("Todos os registros locais foram removidos.");
+}
+
+function persistRecords() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  } catch (e) {}
+}
+
+function loadPersistedRecords() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) records = parsed;
+    }
+  } catch (e) {
+    records = [];
+  }
+}
+
+function renderQuickSubjects() {
+  const quick = ["Contos", "Fábulas", "Mistério", "Fantasia", "Poesia", "Meio Ambiente", "Folclore"];
+  const el = document.getElementById("quickSubjects");
+  el.innerHTML = quick.map(tag => `
+    <span class="chip" onclick="setQuickSubject('${tag}')">${tag}</span>
+  `).join("");
+}
+
+function setQuickSubject(tag) {
+  document.getElementById("assunto1").value = tag;
+  onInputChanged();
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+loadColorRules();
+populateCDIJUSelect();
+renderQuickSubjects();
+loadPersistedRecords();
+renderTable();
+updateComputedPreview();
+</script>
+</body>
+</html>
+"""
+
+final_html = new_html.replace("__CDIJU_JSON__", cdiju_json)
+with open("sistema_catalogacao_cdiju_biblivre_v3.html", "w", encoding="utf-8") as f:
+    f.write(final_html)
+
+print("Generated sistema_catalogacao_cdiju_biblivre_v3.html successfully. Size:", len(final_html))
