@@ -674,6 +674,62 @@
     color: #14532d;
   }
 
+
+  .suggest-box {
+    position: relative;
+  }
+  .suggest-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #ffffff;
+    border: 1.5px solid var(--accent);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+    z-index: 60;
+    max-height: 220px;
+    overflow-y: auto;
+    display: none;
+  }
+  .suggest-item {
+    padding: 8px 11px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border-light);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .suggest-item:last-child { border-bottom: none; }
+  .suggest-item:hover {
+    background: var(--accent-light);
+    color: var(--primary);
+  }
+  .suggest-meta {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .confidence-pill {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+  .confidence-high {
+    background: #dcfce7;
+    color: #15803d;
+  }
+  .confidence-low {
+    background: #fef3c7;
+    color: #b45309;
+  }
+
 </style>
 </head>
 <body>
@@ -783,7 +839,10 @@
               <span>Assunto 1 (Principal)</span>
               <span class="tag-pill">650$a</span>
             </label>
-            <input type="text" id="assunto1" list="assuntosDatalist" placeholder="Digite ou selecione um assunto..." oninput="onInputChanged()">
+            <div class="suggest-box">
+              <input type="text" id="assunto1" list="assuntosDatalist" autocomplete="off" placeholder="Digite ou selecione um assunto..." oninput="onSubjectInputChanged('assunto1')" onfocus="showSubjectDropdown('assunto1')" onblur="hideSubjectDropdownDelayed('assunto1')">
+              <div class="suggest-dropdown" id="dropdown_assunto1"></div>
+            </div>
             <div class="suggestion-list" id="quickSubjects"></div>
           </div>
 
@@ -793,14 +852,20 @@
                 <span>Assunto 2</span>
                 <span class="tag-pill">650$a</span>
               </label>
-              <input type="text" id="assunto2" list="assuntosDatalist" placeholder="Opcional" oninput="onInputChanged()">
+              <div class="suggest-box">
+                <input type="text" id="assunto2" list="assuntosDatalist" autocomplete="off" placeholder="Opcional" oninput="onSubjectInputChanged('assunto2')" onfocus="showSubjectDropdown('assunto2')" onblur="hideSubjectDropdownDelayed('assunto2')">
+                <div class="suggest-dropdown" id="dropdown_assunto2"></div>
+              </div>
             </div>
             <div class="form-group">
               <label for="assunto3">
                 <span>Assunto 3</span>
                 <span class="tag-pill">650$a</span>
               </label>
-              <input type="text" id="assunto3" list="assuntosDatalist" placeholder="Opcional" oninput="onInputChanged()">
+              <div class="suggest-box">
+                <input type="text" id="assunto3" list="assuntosDatalist" autocomplete="off" placeholder="Opcional" oninput="onSubjectInputChanged('assunto3')" onfocus="showSubjectDropdown('assunto3')" onblur="hideSubjectDropdownDelayed('assunto3')">
+                <div class="suggest-dropdown" id="dropdown_assunto3"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -842,7 +907,10 @@
         <div class="section-box">
           <div class="section-box-header">
             <span class="section-box-title">C. Classificação, Cor e Cutter Sincronizados</span>
-            <span class="badge" id="matchModeBadge">Auto Sincronizado</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span class="confidence-pill" id="confidenceBadge">Confiança: —</span>
+              <span class="badge" id="matchModeBadge">Auto Sincronizado</span>
+            </div>
           </div>
 
           <div class="form-group">
@@ -1511,10 +1579,22 @@ function classifyByTitleAndSubjects(title, s1, s2, s3) {
     };
   }
 
+  const memKey = combinedNorm.split(/[^a-z0-9]+/).filter(w => w.length >= 4).slice(0, 3).join("_");
+  if (memKey && learnedMappings[memKey]) {
+    const m = learnedMappings[memKey];
+    return {
+      code: m.code,
+      color: resolveColorForCdiju(m.code, m.color || "Azul"),
+      reason: `Histórico (${m.code})`,
+      confidence: "Alta"
+    };
+  }
+
   return {
     code: "028.5114",
     color: resolveColorForCdiju("028.5114", "Azul"),
-    reason: "Padrão Infanto-Juvenil (028.5114)"
+    reason: "Padrão Infanto-Juvenil (028.5114)",
+    confidence: combinedNorm ? "Moderada" : "Inicial"
   };
 }
 
@@ -1537,6 +1617,12 @@ function syncClassificationColorCutter(forceAll) {
     activeCode = cls.code;
     document.getElementById("cdijuSelect").value = activeCode;
     document.getElementById("matchModeBadge").textContent = `Auto: ${cls.reason}`;
+    const confEl = document.getElementById("confidenceBadge");
+    if (confEl) {
+      const level = cls.confidence || (cls.reason.includes("Padrão") ? "Moderada" : "Alta");
+      confEl.textContent = `Confiança: ${level}`;
+      confEl.className = "confidence-pill " + (level === "Alta" ? "confidence-high" : (level === "Moderada" ? "confidence-low" : ""));
+    }
   }
 
   if (!manualColorOverride || forceAll) {
@@ -1630,6 +1716,17 @@ function selectSuggestedCode(code) {
 function onInputChanged() {
   const title = document.getElementById("titulo").value;
   const author = document.getElementById("autor").value;
+  const s1El = document.getElementById("assunto1");
+  const s2El = document.getElementById("assunto2");
+  if (title && !s1El.value.trim()) {
+    const autoSubs = autoSuggestSubjectsFromTitle(title);
+    if (autoSubs[0]) {
+      s1El.value = autoSubs[0];
+      if (autoSubs[1] && !s2El.value.trim()) {
+        s2El.value = autoSubs[1];
+      }
+    }
+  }
 
   const letter = cleanTitleForInitial(title);
   document.getElementById("titleLetterHint").textContent =
@@ -2006,6 +2103,7 @@ function handleSaveRecord(event) {
     "_cutter": cutter
   };
 
+  recordLearnedClassification(title, s1, cdiju, cor);
   if (editIdx >= 0 && editIdx < records.length) {
     records[editIdx] = rec;
     showToast("Registro atualizado na planilha.");
@@ -2148,15 +2246,33 @@ function getRowsAsArrays() {
   ]);
 }
 
+function sanitizeTextEncoding(str) {
+  let s = String(str || "");
+  if (/[ÃÂ][\x80-\xBF]/.test(s)) {
+    try {
+      const bytes = new Uint8Array([...s].map(ch => ch.charCodeAt(0) & 0xff));
+      const decoded = new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+      if (decoded && !decoded.includes("\uFFFD")) {
+        s = decoded;
+      }
+    } catch (e) {}
+  }
+  return s.normalize("NFC");
+}
+
 function exportCSV() {
   if (records.length === 0) {
     showToast("Não há registros para exportar.");
     return;
   }
   const sep = ";";
-  const lines = [getHeaders().join(sep)];
+  const headers = getHeaders().map(h => sanitizeTextEncoding(h));
+  const lines = [headers.join(sep)];
   for (const row of getRowsAsArrays()) {
-    const escaped = row.map(val => `"${String(val || "").replace(/"/g, '""')}"`);
+    const escaped = row.map(val => {
+      const clean = sanitizeTextEncoding(val || "");
+      return `"${clean.replace(/"/g, '""')}"`;
+    });
     lines.push(escaped.join(sep));
   }
   const bom = "\uFEFF";
@@ -2164,10 +2280,162 @@ function exportCSV() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "catalogacao_cdiju_biblivre.csv";
+  a.download = "catalogacao_cdiju_biblivre_utf8.csv";
   a.click();
   URL.revokeObjectURL(url);
-  showToast("Arquivo CSV exportado com sucesso.");
+  showToast("Arquivo CSV exportado em UTF-8 com BOM (acentos preservados).");
+}
+
+const LEARNED_MAPPINGS_KEY = "cdiju_learned_mappings_v1";
+let learnedMappings = {};
+
+const SUBJECT_SYNONYMS = {
+  "agua": ["Meio Ambiente", "Sustentabilidade", "Ecologia"],
+  "água": ["Meio Ambiente", "Sustentabilidade", "Ecologia"],
+  "floresta": ["Natureza", "Meio Ambiente", "Biodiversidade"],
+  "amazonia": ["Geografia", "Meio Ambiente", "Natureza"],
+  "amazônia": ["Geografia", "Meio Ambiente", "Natureza"],
+  "animal": ["Animais", "Natureza", "Fábulas"],
+  "animais": ["Animais", "Natureza", "Ciências"],
+  "bruxa": ["Fantasia", "Magia e Feitiçaria", "Contos"],
+  "dragao": ["Fantasia", "Mitos e Lendas", "Aventura"],
+  "dragão": ["Fantasia", "Mitos e Lendas", "Aventura"],
+  "detetive": ["Mistério", "Investigação", "Aventura"],
+  "misterio": ["Mistério", "Aventura", "Enigmas"],
+  "mistério": ["Mistério", "Aventura", "Enigmas"],
+  "poema": ["Poesia", "Rimas", "Humor"],
+  "poesia": ["Poesia", "Rimas", "Literatura"],
+  "fabula": ["Fábulas", "Animais", "Lições de Vida"],
+  "fábula": ["Fábulas", "Animais", "Lições de Vida"],
+  "lenda": ["Mitos e Lendas", "Folclore", "Tradições Culturais"],
+  "folclore": ["Folclore", "Mitos e Lendas", "Cultura e Patrimônio"],
+  "cordel": ["Cordel", "Poesia", "Cultura Popular"],
+  "quadrinhos": ["História em Quadrinhos", "Aventura", "Humor"],
+  "matematica": ["Matemática", "Ciências", "Raciocínio Lógico"],
+  "matemática": ["Matemática", "Ciências", "Raciocínio Lógico"],
+  "historia": ["História", "Cultura e Patrimônio", "Civilizações"],
+  "história": ["História", "Cultura e Patrimônio", "Civilizações"],
+  "geografia": ["Geografia", "Meio Ambiente", "Cartografia"],
+  "escola": ["Cotidiano", "Escola", "Amizade"],
+  "amizade": ["Amizade", "Cotidiano", "Valores e Ética"],
+  "familia": ["Família", "Cotidiano", "Valores e Ética"],
+  "família": ["Família", "Cotidiano", "Valores e Ética"],
+  "inclusao": ["Inclusão", "Diversidade", "Cidadania"],
+  "inclusão": ["Inclusão", "Diversidade", "Cidadania"],
+  "higiene": ["Saúde", "Cuidados com o Corpo", "Cotidiano"],
+  "saude": ["Saúde", "Nutrição", "Bem-Estar"],
+  "saúde": ["Saúde", "Nutrição", "Bem-Estar"],
+  "transito": ["Educação no Trânsito", "Cidadania", "Segurança"],
+  "trânsito": ["Educação no Trânsito", "Cidadania", "Segurança"]
+};
+
+function loadLearnedMappings() {
+  try {
+    const raw = localStorage.getItem(LEARNED_MAPPINGS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") learnedMappings = parsed;
+    }
+  } catch (e) {}
+}
+
+function recordLearnedClassification(title, s1, cdiju, color) {
+  const key = normalizeText(`${title} ${s1}`).split(/[^a-z0-9]+/).filter(w => w.length >= 4).slice(0, 3).join("_");
+  if (!key || !cdiju) return;
+  learnedMappings[key] = { code: cdiju, color, ts: Date.now() };
+  try {
+    localStorage.setItem(LEARNED_MAPPINGS_KEY, JSON.stringify(learnedMappings));
+  } catch (e) {}
+}
+
+function autoSuggestSubjectsFromTitle(title) {
+  const tNorm = normalizeText(title);
+  if (!tNorm) return [];
+  const words = tNorm.split(/[^a-z0-9]+/).filter(w => w.length >= 3);
+  const found = [];
+  for (const w of words) {
+    if (SUBJECT_SYNONYMS[w]) {
+      for (const subj of SUBJECT_SYNONYMS[w]) {
+        if (!found.includes(subj)) found.push(subj);
+      }
+    }
+  }
+  return found.slice(0, 3);
+}
+
+function getAllSubjectPool() {
+  const pool = new Set([
+    "Contos", "Fábulas", "Aventura", "Mistério", "Terror", "Fantasia", "Humor",
+    "Cotidiano", "Romance Infanto-Juvenil", "Poesia", "Folclore", "Mitos e Lendas",
+    "Cordel", "História em Quadrinhos", "Meio Ambiente", "Sustentabilidade",
+    "Animais", "Matemática", "História", "Geografia", "Ciências", "Saúde",
+    "Cidadania", "Direitos Humanos", "Inclusão", "Biografia", "Bons Modos",
+    "Amizade", "Família", "Escola", "Ecologia", "Biodiversidade", "Educação no Trânsito"
+  ]);
+  for (const item of CDIJU_DATA) {
+    if (item.desc) pool.add(item.desc.trim());
+  }
+  for (const r of records) {
+    for (const k of ["650$a_1", "650$a_2", "650$a_3"]) {
+      if (r[k]) pool.add(r[k].trim());
+    }
+  }
+  return Array.from(pool);
+}
+
+function onSubjectInputChanged(fieldId) {
+  showSubjectDropdown(fieldId);
+  onInputChanged();
+}
+
+function showSubjectDropdown(fieldId) {
+  const input = document.getElementById(fieldId);
+  const drop = document.getElementById("dropdown_" + fieldId);
+  if (!input || !drop) return;
+
+  const q = normalizeText(input.value);
+  const titleAuto = autoSuggestSubjectsFromTitle(document.getElementById("titulo").value);
+  const pool = getAllSubjectPool();
+
+  let matches = [];
+  if (!q) {
+    matches = [...new Set([...titleAuto, ...pool.slice(0, 10)])].slice(0, 8);
+  } else {
+    matches = pool.filter(item => normalizeText(item).includes(q)).slice(0, 8);
+  }
+
+  if (matches.length === 0) {
+    drop.style.display = "none";
+    return;
+  }
+
+  drop.innerHTML = matches.map(subj => {
+    const isAuto = titleAuto.includes(subj);
+    return `
+      <div class="suggest-item" onmousedown="pickSubjectFromDropdown('${fieldId}', '${escapeHtml(subj.replace(/'/g, "\'"))}')">
+        <span>${escapeHtml(subj)}</span>
+        <span class="suggest-meta">${isAuto ? "Sugestão p/ título" : "Descritor"}</span>
+      </div>
+    `;
+  }).join("");
+  drop.style.display = "block";
+}
+
+function hideSubjectDropdownDelayed(fieldId) {
+  setTimeout(() => {
+    const drop = document.getElementById("dropdown_" + fieldId);
+    if (drop) drop.style.display = "none";
+  }, 140);
+}
+
+function pickSubjectFromDropdown(fieldId, value) {
+  const input = document.getElementById(fieldId);
+  if (input) {
+    input.value = value;
+  }
+  const drop = document.getElementById("dropdown_" + fieldId);
+  if (drop) drop.style.display = "none";
+  onInputChanged();
 }
 
 function copyTSV() {
@@ -2264,6 +2532,7 @@ function showToast(msg) {
   window._toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
 }
 
+loadLearnedMappings();
 loadColorRules();
 loadCachedOnlineFeed();
 populateCDIJUSelect();
